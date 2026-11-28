@@ -148,7 +148,7 @@ add_host_test(test_net_utils test_net_utils.cpp)
 add_host_test(test_hostname_utils test_hostname_utils.cpp)
 add_host_test(test_json_codec test_json_codec.cpp ${FIRMWARE_DIR}/messaging/json_codec.cpp)
 target_link_libraries(test_json_codec PRIVATE cjson)
-add_host_test(test_command_handler test_command_handler.cpp ${FIRMWARE_DIR}/messaging/command_handler.cpp)
+add_host_test(test_command_handler test_command_handler.cpp ${FIRMWARE_DIR}/command_handler.cpp)
 target_include_directories(test_command_handler PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/stubs/hardware)
 add_host_test(test_transport_group test_transport_group.cpp)
 add_host_test(test_next_command test_next_command.cpp)
@@ -196,7 +196,7 @@ add_host_test(test_application test_application.cpp
   ${FIRMWARE_DIR}/hardware/adc_reader.cpp
   ${FIRMWARE_DIR}/hardware/pump.cpp
   ${FIRMWARE_DIR}/hardware/gpio_output.cpp
-  ${FIRMWARE_DIR}/messaging/command_handler.cpp
+  ${FIRMWARE_DIR}/command_handler.cpp
   ${FIRMWARE_DIR}/storage/runtime_settings_store.cpp
   ${FIRMWARE_DIR}/storage/nvs_manager.cpp
   ${FIRMWARE_DIR}/shared/math_utils.cpp)
@@ -256,7 +256,7 @@ endfunction()
 
 add_fuzz_target(fuzz_command fuzz_command.cpp
   ${FIRMWARE_DIR}/messaging/json_codec.cpp
-  ${FIRMWARE_DIR}/messaging/command_handler.cpp)
+  ${FIRMWARE_DIR}/command_handler.cpp)
 target_link_libraries(fuzz_command PRIVATE cjson)
 target_include_directories(fuzz_command PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/stubs/hardware)
 add_fuzz_target(fuzz_login fuzz_login.cpp

@@ -11,10 +11,10 @@
 #include "heap_info.hpp"
 #include "messaging/json_codec.hpp"
 #include "messaging/mqtt/mqtt_info.hpp"
-#include "messaging/telemetry_assembler.hpp"
 #include "network/wifi_info.hpp"
 #include "shared/constants.hpp"
 #include "shared/net_utils.hpp"
+#include "telemetry_assembler.hpp"
 
 // The frame as it goes on the wire, byte for byte, from the snapshots the
 // application hands over. docs/telemetry.md describes its fields.

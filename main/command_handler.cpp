@@ -1,4 +1,4 @@
-#include "messaging/command_handler.hpp"
+#include "command_handler.hpp"
 
 #include <esp_log.h>
 

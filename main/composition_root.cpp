@@ -11,6 +11,7 @@
 #include <string_view>
 
 #include "application.hpp"
+#include "command_handler.hpp"
 #include "config.hpp"
 #include "core_dump.hpp"
 #include "fault/fault_manager.hpp"
@@ -29,7 +30,6 @@
 #include "indicator/status_source.hpp"
 #include "irrigation_controller.hpp"
 #include "irrigation_policy.hpp"
-#include "messaging/command_handler.hpp"
 #include "messaging/http/http_command_endpoint.hpp"
 #include "messaging/http/http_transport.hpp"
 #include "messaging/json_format.hpp"
@@ -37,7 +37,6 @@
 #include "messaging/messaging_transport.hpp"
 #include "messaging/mqtt/mqtt_client.hpp"
 #include "messaging/mqtt/mqtt_transport.hpp"
-#include "messaging/telemetry_assembler.hpp"
 #include "messaging/transport_group.hpp"
 #include "network/network_provider.hpp"
 #include "network/null_network_provider.hpp"
@@ -58,6 +57,7 @@
 #include "shared/pem_utils.hpp"
 #include "storage/runtime_settings_store.hpp"
 #include "system_info.hpp"
+#include "telemetry_assembler.hpp"
 #include "web/access_gate.hpp"
 #include "web/bearer_auth.hpp"
 #include "web/null_web_host.hpp"

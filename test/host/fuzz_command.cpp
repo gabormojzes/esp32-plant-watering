@@ -5,8 +5,8 @@
 #include <optional>
 #include <tuple>
 
+#include "command_handler.hpp"
 #include "messaging/command.hpp"
-#include "messaging/command_handler.hpp"
 #include "messaging/json_codec.hpp"
 #include "messaging/payload.hpp"
 #include "runtime_settings.hpp"

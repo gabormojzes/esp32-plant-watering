@@ -7,11 +7,11 @@
 #include "heap_info.hpp"
 #include "messaging/messaging_info.hpp"
 #include "messaging/mqtt/mqtt_info.hpp"
-#include "messaging/telemetry_assembler.hpp"
 #include "network/network_info.hpp"
 #include "network/wifi_info.hpp"
 #include "shared/constants.hpp"
 #include "shared/net_utils.hpp"
+#include "telemetry_assembler.hpp"
 
 using constants::US_PER_S;
 

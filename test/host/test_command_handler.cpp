@@ -4,8 +4,8 @@
 #include <limits>
 #include <optional>
 
+#include "command_handler.hpp"
 #include "hardware/adc_range.hpp"
-#include "messaging/command_handler.hpp"
 #include "shared/constants.hpp"
 
 using constants::US_PER_S;

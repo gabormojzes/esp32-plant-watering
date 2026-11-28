@@ -2,13 +2,12 @@
 
 #include <cstdint>
 
+#include "command_handler.hpp"
 #include "fault/fault_store.hpp"
 #include "hardware/pump.hpp"
 #include "indicator/indicator.hpp"
 #include "irrigation_controller.hpp"
-#include "messaging/command_handler.hpp"
 #include "messaging/messaging.hpp"
-#include "messaging/telemetry_assembler.hpp"
 #include "network/network_provider.hpp"
 #include "periodic_task.hpp"
 #include "runtime_settings.hpp"
@@ -16,6 +15,7 @@
 #include "shared/constants.hpp"
 #include "shared/periodic_timer.hpp"
 #include "storage/runtime_settings_store.hpp"
+#include "telemetry_assembler.hpp"
 #include "web/web_host.hpp"
 
 class Application {
