@@ -2,7 +2,6 @@
 
 #include <cstdint>
 
-// Constants shared across components. One a single component owns stays with it.
 namespace constants {
 
 inline constexpr std::int64_t US_PER_S{1000000};
