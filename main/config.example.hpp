@@ -9,7 +9,7 @@
 #include "messaging/messaging_transport.hpp"
 #include "network/wifi_mode.hpp"
 
-// The template for "config.hpp", which holds the device's own credentials
+// The template for "config.hpp", which holds the device's own configuration
 
 namespace config {
 
@@ -18,16 +18,13 @@ namespace config {
 inline constexpr char DEVICE_NAME[]{"your-device-name"};
 
 inline constexpr bool WIFI_ENABLED{true};
-
 // Which WiFi role runs. Settings of the other roles are unused.
 inline constexpr WifiMode WIFI_MODE{WifiMode::Sta};
-
 inline constexpr char WIFI_STA_SSID[]{"your-wifi-ssid"};
 inline constexpr char WIFI_STA_PASSWORD[]{"your-wifi-password"};
 // The name the router lists this device under. 1 to 32 letters, digits and
 // hyphens, not starting or ending with a hyphen.
 inline constexpr char WIFI_STA_HOSTNAME[]{"your-hostname"};
-
 // The network the device serves itself, reachable at 192.168.4.1. The password
 // is 8 to 63 characters.
 inline constexpr char WIFI_AP_SSID[]{"your-device-ap"};
@@ -45,25 +42,13 @@ inline constexpr std::uint8_t WIFI_AP_MAX_CONNECTIONS{4};
 inline constexpr std::array<MessagingTransport, 2> MESSAGING{
     MessagingTransport::Mqtt, MessagingTransport::Http
 };
-
 // Time between telemetry frames, above 0 s
 inline constexpr float TELEMETRY_INTERVAL_S{1.0f};
-
 // Where the device serves its API when Http is listed above
 inline constexpr std::uint16_t HTTP_PORT{80};
-
-// Serve the dashboard. It is a client of the HTTP API and needs Http
-// listed above. False leaves the dashboard out of the build.
-inline constexpr bool DASHBOARD_ENABLED{true};
-
-// What the login page accepts. The user is 5 to 31 characters, the password 8
-// to 31.
-inline constexpr char DASHBOARD_USER[]{"your-dashboard-user"};
-inline constexpr char DASHBOARD_PASSWORD[]{"your-dashboard-password"};
-
 // What "Authorization: Bearer <token>" must carry to reach /api. 32 to 63
 // characters of letters, digits and -._~+/, with = only as padding at the end.
-inline constexpr char HTTP_API_TOKEN[]{"your-api-token-of-32-characters-or-more"};
+inline constexpr char HTTP_API_TOKEN[]{"your-secret-api-token-for-this-device"};
 
 // "mqtt" connects in the clear, "mqtts" over TLS. MQTT_BROKER is the host alone,
 // without a scheme, and up to 253 characters.
@@ -86,6 +71,14 @@ inline constexpr char MQTT_CLIENT_KEY[]{""};
 inline constexpr char MQTT_TOPIC_TELEMETRY[]{"your-telemetry-topic"};
 inline constexpr char MQTT_TOPIC_COMMAND[]{"your-command-topic"};
 inline constexpr char MQTT_TOPIC_STATUS[]{"your-status-topic"};
+
+// Serve the dashboard. It is a client of the HTTP API and needs Http
+// listed above. False leaves the dashboard out of the build.
+inline constexpr bool DASHBOARD_ENABLED{true};
+// What the login page accepts. The user is 5 to 31 characters, the password 8
+// to 31.
+inline constexpr char DASHBOARD_USER[]{"your-dashboard-user"};
+inline constexpr char DASHBOARD_PASSWORD[]{"your-dashboard-password"};
 
 // Target and deadband take one decimal at most, and target +/- deadband must stay within 0..100%.
 inline constexpr float SENSOR_TARGET{50.0f};   // Moisture target, %
@@ -117,8 +110,8 @@ inline constexpr std::int64_t PUMP_BOOT_LOCKOUT_S{60};
 inline constexpr bool LED_ENABLED{true};
 inline constexpr gpio_num_t LED_PIN{GPIO_NUM_8};
 
-// Version stamp for the settings persisted on the device. A device whose stored
-// stamp differs drops its stored settings and re-seeds from the boot defaults.
+// Version of the stored settings. A device holding another version drops them
+// on boot and starts from the defaults above.
 inline constexpr std::uint32_t SETTINGS_VERSION{1};
 
 }  // namespace config
