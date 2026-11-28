@@ -1,8 +1,16 @@
 #include "hardware/pump.hpp"
 
+#include <esp_log.h>
+
 #include "fault/fault_definitions.hpp"
 #include "fault/faults.hpp"
 #include "hardware/gpio_output.hpp"
+
+namespace {
+
+constexpr char TAG[]{"PUMP"};
+
+}  // namespace
 
 Pump::Pump(GpioOutput& gpio_output) : gpio_output_{gpio_output} {}
 
@@ -23,6 +31,7 @@ void Pump::on() {
     }
     gpio_output_.set_high();
     on_ = true;
+    ESP_LOGI(TAG, "Switched on");
 }
 
 void Pump::off() {
@@ -31,6 +40,7 @@ void Pump::off() {
     }
     gpio_output_.set_low();
     on_ = false;
+    ESP_LOGI(TAG, "Switched off");
 }
 
 bool Pump::is_on() const {
