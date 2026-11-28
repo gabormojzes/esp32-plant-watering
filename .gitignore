@@ -29,6 +29,9 @@ cmake-build-*/
 # clangd index
 .cache/
 
+# Python bytecode
+__pycache__/
+
 # KiCad local view state, history, backups, autosaves and locks
 *.kicad_prl
 .history/
