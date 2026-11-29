@@ -1,7 +1,11 @@
 #include "irrigation_policy.hpp"
 
-IrrigationPolicy::IrrigationPolicy(const RuntimeSettings& runtime_settings, const Config& config)
-    : runtime_settings_{runtime_settings}, config_{config} {}
+#include <cstdint>
+
+IrrigationPolicy::IrrigationPolicy(
+    const RuntimeSettings& runtime_settings, const TimeManager& time_manager, const Config& config
+)
+    : runtime_settings_{runtime_settings}, time_manager_{time_manager}, config_{config} {}
 
 bool IrrigationPolicy::should_start(
     const SensorSnapshot& sensor_snapshot, std::int64_t now_us
@@ -21,10 +25,15 @@ bool IrrigationPolicy::should_stop_manual_run(const IrrigationState& irrigation_
     return run_length_reached(irrigation_state);
 }
 
+bool IrrigationPolicy::in_quiet_window() const {
+    return runtime_settings_.quiet_window().active_at(time_manager_.local_time_of_day());
+}
+
 bool IrrigationPolicy::permits_start(
     const SensorSnapshot& sensor_snapshot, std::int64_t now_us
 ) const {
-    return runtime_settings_.automatic_irrigation() && trusted(sensor_snapshot, now_us);
+    return runtime_settings_.automatic_irrigation() && !in_quiet_window() &&
+           trusted(sensor_snapshot, now_us);
 }
 
 bool IrrigationPolicy::tripped(
@@ -32,8 +41,8 @@ bool IrrigationPolicy::tripped(
     const IrrigationState& irrigation_state,
     std::int64_t now_us
 ) const {
-    return !runtime_settings_.automatic_irrigation() || !trusted(sensor_snapshot, now_us) ||
-           run_length_reached(irrigation_state);
+    return !runtime_settings_.automatic_irrigation() || in_quiet_window() ||
+           !trusted(sensor_snapshot, now_us) || run_length_reached(irrigation_state);
 }
 
 bool IrrigationPolicy::run_length_reached(const IrrigationState& irrigation_state) const {

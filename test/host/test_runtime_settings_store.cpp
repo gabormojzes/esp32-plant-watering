@@ -34,6 +34,10 @@ constexpr std::int64_t STORED_WAIT_TIME_US{7200 * US_PER_S};
 constexpr std::uint32_t STORED_AUTOMATIC{0};
 constexpr std::uint32_t STORED_ADC_MIN{1200};
 constexpr std::uint32_t STORED_ADC_MAX{2900};
+constexpr std::uint32_t STORED_QUIET_START_S{3600};
+constexpr std::uint32_t STORED_QUIET_END_S{7200};
+
+constexpr QuietWindow QUIET_WINDOW{.enabled = false, .start_s = 79200, .end_s = 21600};
 
 // The store's keys, for seeding and reading the table
 constexpr char KEY_VERSION[]{"version"};
@@ -44,6 +48,9 @@ constexpr char KEY_SENSOR_ADC_MAX[]{"sensorAdcMax"};
 constexpr char KEY_IRRIGATION_RUN_LENGTH_US[]{"irrigationRun"};
 constexpr char KEY_IRRIGATION_WAIT_TIME_US[]{"irrigationWait"};
 constexpr char KEY_AUTOMATIC_IRRIGATION[]{"autoIrrigation"};
+constexpr char KEY_QUIET_WINDOW_ENABLED[]{"quietEnabled"};
+constexpr char KEY_QUIET_WINDOW_START_S[]{"quietStart"};
+constexpr char KEY_QUIET_WINDOW_END_S[]{"quietEnd"};
 
 // The store's own keys face the same cap here as on the device, where one too
 // long is refused rather than stored under a shortened name.
@@ -77,6 +84,18 @@ static_assert(
 static_assert(
     std::string_view{KEY_AUTOMATIC_IRRIGATION}.size() < NVS_KEY_NAME_MAX_SIZE,
     "KEY_AUTOMATIC_IRRIGATION is too long for NVS"
+);
+static_assert(
+    std::string_view{KEY_QUIET_WINDOW_ENABLED}.size() < NVS_KEY_NAME_MAX_SIZE,
+    "KEY_QUIET_WINDOW_ENABLED is too long for NVS"
+);
+static_assert(
+    std::string_view{KEY_QUIET_WINDOW_START_S}.size() < NVS_KEY_NAME_MAX_SIZE,
+    "KEY_QUIET_WINDOW_START_S is too long for NVS"
+);
+static_assert(
+    std::string_view{KEY_QUIET_WINDOW_END_S}.size() < NVS_KEY_NAME_MAX_SIZE,
+    "KEY_QUIET_WINDOW_END_S is too long for NVS"
 );
 
 // Tracks which codes are active.
@@ -124,6 +143,7 @@ struct Fixture {
         .irrigation_run_length_us = RUN_LENGTH_US,
         .irrigation_wait_time_us = WAIT_TIME_US,
         .automatic_irrigation = true,
+        .quiet_window = QUIET_WINDOW,
     }};
     RuntimeSettingsStore store{runtime_settings, {.version = VERSION}};
 };
@@ -138,6 +158,9 @@ struct StoredSet {
     std::optional<std::int64_t> run_length_us{STORED_RUN_LENGTH_US};
     std::optional<std::int64_t> wait_time_us{STORED_WAIT_TIME_US};
     std::optional<std::uint32_t> automatic{STORED_AUTOMATIC};
+    std::optional<std::uint32_t> quiet_enabled{1};
+    std::optional<std::uint32_t> quiet_start_s{STORED_QUIET_START_S};
+    std::optional<std::uint32_t> quiet_end_s{STORED_QUIET_END_S};
 };
 
 // Floats are held as their bit pattern, the way the manager writes them.
@@ -172,6 +195,24 @@ void seed_stored_set(const StoredSet& set) {
     if (set.automatic) {
         nvs_set_u32(handle, KEY_AUTOMATIC_IRRIGATION, *set.automatic);
     }
+    if (set.quiet_enabled) {
+        nvs_set_u32(handle, KEY_QUIET_WINDOW_ENABLED, *set.quiet_enabled);
+    }
+    if (set.quiet_start_s) {
+        nvs_set_u32(handle, KEY_QUIET_WINDOW_START_S, *set.quiet_start_s);
+    }
+    if (set.quiet_end_s) {
+        nvs_set_u32(handle, KEY_QUIET_WINDOW_END_S, *set.quiet_end_s);
+    }
+}
+
+// What the table holds under a key, nullopt when nothing does
+std::optional<std::uint32_t> stored_u32(const char* key) {
+    const NvsEntryStub* entry{nvs_stub_find(key)};
+    if (entry == nullptr) {
+        return std::nullopt;
+    }
+    return entry->value;
 }
 
 }  // namespace
@@ -577,4 +618,113 @@ TEST_CASE("a save that fails leaves a read fault the load raised") {
     fixture.store.save_if_dirty();
 
     CHECK(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
+}
+
+TEST_CASE("a stored quiet window is loaded over the defaults") {
+    Fixture fixture{};
+    seed_stored_set({});
+
+    fixture.store.init();
+
+    CHECK(
+        fixture.runtime_settings.quiet_window() ==
+        QuietWindow{.enabled = true, .start_s = STORED_QUIET_START_S, .end_s = STORED_QUIET_END_S}
+    );
+    CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
+}
+
+TEST_CASE("a set stored before the quiet window existed keeps its default") {
+    Fixture fixture{};
+    seed_stored_set({
+        .quiet_enabled = std::nullopt,
+        .quiet_start_s = std::nullopt,
+        .quiet_end_s = std::nullopt,
+    });
+
+    fixture.store.init();
+
+    CHECK(fixture.runtime_settings.quiet_window() == QUIET_WINDOW);
+    CHECK(fixture.runtime_settings.irrigation_run_length() == STORED_RUN_LENGTH_US);
+    CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
+}
+
+TEST_CASE("a stored quiet window end without the others is set against the window in use") {
+    Fixture fixture{};
+    seed_stored_set({.quiet_enabled = std::nullopt, .quiet_start_s = std::nullopt});
+
+    fixture.store.init();
+
+    CHECK(
+        fixture.runtime_settings.quiet_window() ==
+        QuietWindow{.enabled = false, .start_s = 79200, .end_s = STORED_QUIET_END_S}
+    );
+}
+
+TEST_CASE("a stored quiet window flag other than 0 or 1 is refused with the whole window") {
+    Fixture fixture{};
+    seed_stored_set({.quiet_enabled = 2});
+
+    fixture.store.init();
+
+    CHECK(fixture.runtime_settings.quiet_window() == QUIET_WINDOW);
+    CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
+}
+
+TEST_CASE("a stored quiet window the rules refuse is refused whole") {
+    for (const StoredSet& set :
+         {StoredSet{.quiet_start_s = 7200, .quiet_end_s = 7200},
+          StoredSet{.quiet_end_s = 7230},
+          StoredSet{.quiet_start_s = 86400}}) {
+        Fixture fixture{};
+        seed_stored_set(set);
+
+        fixture.store.init();
+
+        CHECK(fixture.runtime_settings.quiet_window() == QUIET_WINDOW);
+        CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
+    }
+}
+
+TEST_CASE("the quiet window is written with the other settings") {
+    Fixture fixture{};
+    fixture.store.init();
+
+    REQUIRE(fixture.runtime_settings.set_quiet_window(
+        {.enabled = true, .start_s = 82800, .end_s = 25200}
+    ));
+    fixture.store.mark_dirty();
+    fixture.store.save_if_dirty();
+
+    CHECK(stored_u32(KEY_QUIET_WINDOW_ENABLED) == 1);
+    CHECK(stored_u32(KEY_QUIET_WINDOW_START_S) == 82800);
+    CHECK(stored_u32(KEY_QUIET_WINDOW_END_S) == 25200);
+    CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_WRITE_FAILED.code));
+}
+
+TEST_CASE("a written quiet window comes back on the next boot") {
+    QuietWindow written{};
+    {
+        Fixture fixture{};
+        fixture.store.init();
+        REQUIRE(fixture.runtime_settings.set_quiet_window(
+            {.enabled = true, .start_s = 82800, .end_s = 25200}
+        ));
+        fixture.store.mark_dirty();
+        fixture.store.save_if_dirty();
+        written = fixture.runtime_settings.quiet_window();
+    }
+    // A fresh store over what the last one left, as after a reboot
+    RuntimeSettings runtime_settings{{
+        .moisture_target = TARGET,
+        .moisture_deadband = DEADBAND,
+        .sensor_calibration = {.adc_min = ADC_MIN, .adc_max = ADC_MAX},
+        .irrigation_run_length_us = RUN_LENGTH_US,
+        .irrigation_wait_time_us = WAIT_TIME_US,
+        .automatic_irrigation = true,
+        .quiet_window = QUIET_WINDOW,
+    }};
+    RuntimeSettingsStore store{runtime_settings, {.version = VERSION}};
+    store.init();
+
+    CHECK(runtime_settings.quiet_window() == written);
 }

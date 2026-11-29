@@ -27,7 +27,8 @@ TEST_CASE(
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
         .irrigation_run_length_us = 5 * US_PER_S,
         .irrigation_wait_time_us = 60 * US_PER_S,
-        .automatic_irrigation = true
+        .automatic_irrigation = true,
+        .quiet_window = {}
     }};
     TelemetryAssembler assembler{
         "test-device", "1.0.0", "b6c3172ee", "esp32c6", "v0.1", "panic", true
@@ -154,7 +155,8 @@ TEST_CASE("without WiFi the network info carries nothing") {
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
         .irrigation_run_length_us = US_PER_S,
         .irrigation_wait_time_us = 0,
-        .automatic_irrigation = true
+        .automatic_irrigation = true,
+        .quiet_window = {}
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
@@ -169,7 +171,8 @@ TEST_CASE("a station not yet joined carries no address, access point or reading"
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
         .irrigation_run_length_us = US_PER_S,
         .irrigation_wait_time_us = 0,
-        .automatic_irrigation = true
+        .automatic_irrigation = true,
+        .quiet_window = {}
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
     const NetworkInfo network_info{
@@ -210,7 +213,8 @@ TEST_CASE("without MQTT the messaging info carries nothing") {
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
         .irrigation_run_length_us = US_PER_S,
         .irrigation_wait_time_us = 0,
-        .automatic_irrigation = true
+        .automatic_irrigation = true,
+        .quiet_window = {}
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
@@ -225,7 +229,8 @@ TEST_CASE("PSRAM in the heap is carried beside the internal RAM") {
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
         .irrigation_run_length_us = US_PER_S,
         .irrigation_wait_time_us = 0,
-        .automatic_irrigation = true
+        .automatic_irrigation = true,
+        .quiet_window = {}
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
     const HeapInfo heap_info{
@@ -258,7 +263,8 @@ TEST_CASE("assemble carries the health each subsystem reports") {
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
         .irrigation_run_length_us = US_PER_S,
         .irrigation_wait_time_us = 0,
-        .automatic_irrigation = true
+        .automatic_irrigation = true,
+        .quiet_window = {}
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
@@ -281,7 +287,8 @@ TEST_CASE("assemble copies the raised faults, code and flag only") {
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
         .irrigation_run_length_us = US_PER_S,
         .irrigation_wait_time_us = 0,
-        .automatic_irrigation = true
+        .automatic_irrigation = true,
+        .quiet_window = {}
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
@@ -310,7 +317,8 @@ TEST_CASE("each document carries the next sequence number, starting at 1") {
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
         .irrigation_run_length_us = US_PER_S,
         .irrigation_wait_time_us = 0,
-        .automatic_irrigation = true
+        .automatic_irrigation = true,
+        .quiet_window = {}
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
@@ -332,7 +340,8 @@ TEST_CASE("a document with no faults carries an empty list") {
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
         .irrigation_run_length_us = US_PER_S,
         .irrigation_wait_time_us = 0,
-        .automatic_irrigation = true
+        .automatic_irrigation = true,
+        .quiet_window = {}
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
@@ -348,7 +357,8 @@ TEST_CASE("a span longer than a frame holds is cut to what fits") {
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
         .irrigation_run_length_us = US_PER_S,
         .irrigation_wait_time_us = 0,
-        .automatic_irrigation = true
+        .automatic_irrigation = true,
+        .quiet_window = {}
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
@@ -369,7 +379,8 @@ TEST_CASE("assemble floors part seconds, but ceils the remaining wait time") {
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
         .irrigation_run_length_us = span_us,
         .irrigation_wait_time_us = span_us,
-        .automatic_irrigation = true
+        .automatic_irrigation = true,
+        .quiet_window = {}
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
     const IrrigationState irrigation_state{
@@ -391,4 +402,28 @@ TEST_CASE("assemble floors part seconds, but ceils the remaining wait time") {
     CHECK(telemetry.pump.total_run_time_s == 2);
     // Reads 0 only once the pump is eligible, never a second early.
     CHECK(telemetry.irrigation.remaining_wait_time_s == 3);
+}
+
+TEST_CASE("the quiet window reads active only at a local time inside it") {
+    const RuntimeSettings runtime_settings{RuntimeSettings::Config{
+        .moisture_target = 50.0f,
+        .moisture_deadband = 0.0f,
+        .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
+        .irrigation_run_length_us = US_PER_S,
+        .irrigation_wait_time_us = 0,
+        .automatic_irrigation = true,
+        .quiet_window = {.enabled = true, .start_s = 79200, .end_s = 21600}
+    }};
+    TelemetryAssembler assembler{"", "", "", "", "", "", false};
+    // Local midnight and noon of one day
+    const TimeInfo midnight{.source = "manual", .utc_s = 1794956400, .local_s = 1794960000};
+    const TimeInfo noon{.source = "manual", .utc_s = 1794999600, .local_s = 1795003200};
+    const TimeInfo not_set{};
+
+    CHECK(assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, midnight, {}, {}, {}, 0)
+              .irrigation.quiet_window.active);
+    CHECK_FALSE(assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, noon, {}, {}, {}, 0)
+                    .irrigation.quiet_window.active);
+    CHECK_FALSE(assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, not_set, {}, {}, {}, 0)
+                    .irrigation.quiet_window.active);
 }

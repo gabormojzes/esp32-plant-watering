@@ -167,13 +167,16 @@ struct Fixture {
         .irrigation_run_length_us = RUN_LENGTH_US,
         .irrigation_wait_time_us = WAIT_TIME_US,
         .automatic_irrigation = true,
+        .quiet_window = {},
     }};
     RuntimeSettingsStore runtime_settings_store{runtime_settings, {.version = 1}};
-    IrrigationPolicy irrigation_policy{runtime_settings, {.max_reading_age_us = 60 * US_PER_S}};
+    TimeManager time_manager{{.zone = ZONE, .rule = ZONE_RULE}};
+    IrrigationPolicy irrigation_policy{
+        runtime_settings, time_manager, {.max_reading_age_us = 60 * US_PER_S}
+    };
     IrrigationController irrigation_controller{
         pump, irrigation_policy, runtime_settings, {.boot_lockout_us = 0}
     };
-    TimeManager time_manager{{.zone = ZONE, .rule = ZONE_RULE}};
     CommandHandler command_handler{runtime_settings, irrigation_controller, time_manager};
     TelemetryAssembler telemetry_assembler{
         "Device1", "0.0.0", "0000000", "ESP32-C6", "v0.1", "powerOn", false

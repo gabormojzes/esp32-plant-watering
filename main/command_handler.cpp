@@ -7,6 +7,7 @@
 
 #include "hardware/adc_range.hpp"
 #include "pump_request.hpp"
+#include "quiet_window.hpp"
 #include "settings_rules.hpp"
 #include "shared/math_utils.hpp"
 #include "shared/time_utils.hpp"
@@ -36,6 +37,16 @@ std::optional<std::uint16_t> settable_count(double value) {
         ESP_LOGW(TAG, "%g is not a whole raw count", value);
     }
     return count;
+}
+
+std::optional<std::int64_t> settable_time_of_day(
+    const time_utils::TimeOfDayText& text, const char* field
+) {
+    const std::optional<std::int64_t> seconds{time_utils::parse_time_of_day(text.data())};
+    if (!seconds) {
+        ESP_LOGW(TAG, "%s is not HH:MM", field);
+    }
+    return seconds;
 }
 
 bool whole_or_absent(bool has_first, bool has_second, const char* first, const char* second) {
@@ -174,6 +185,43 @@ bool apply_automatic_irrigation(
     return true;
 }
 
+bool apply_quiet_window(
+    const Command::QuietWindow& quiet_window, RuntimeSettings& runtime_settings
+) {
+    if (!whole_or_absent(
+            quiet_window.start.has_value(),
+            quiet_window.end.has_value(),
+            "irrigation.quietWindow.start",
+            "irrigation.quietWindow.end"
+        )) {
+        return false;
+    }
+    if (!quiet_window.enabled && !quiet_window.start) {
+        return true;
+    }
+
+    QuietWindow window{runtime_settings.quiet_window()};
+    window.enabled = quiet_window.enabled.value_or(window.enabled);
+    if (quiet_window.start && quiet_window.end) {
+        const std::optional<std::int64_t> start_s{
+            settable_time_of_day(*quiet_window.start, "irrigation.quietWindow.start")
+        };
+        const std::optional<std::int64_t> end_s{
+            settable_time_of_day(*quiet_window.end, "irrigation.quietWindow.end")
+        };
+        if (!start_s || !end_s) {
+            return false;
+        }
+        window.start_s = *start_s;
+        window.end_s = *end_s;
+    }
+    if (!runtime_settings.set_quiet_window(window)) {
+        ESP_LOGW(TAG, "irrigation.quietWindow.start and irrigation.quietWindow.end must differ");
+        return false;
+    }
+    return true;
+}
+
 // Takes whole seconds within the span that the device's zone can set, which
 // refuses a local time its clock skips.
 bool take_local_time(
@@ -235,6 +283,7 @@ bool CommandHandler::handle(const Command& command, std::int64_t now_us) {
         apply_irrigation_run_length(command.irrigation.run_length_s, candidate) &&
         apply_irrigation_wait_time(command.irrigation.wait_time_s, candidate) &&
         apply_automatic_irrigation(command.irrigation.automatic, candidate) &&
+        apply_quiet_window(command.irrigation.quiet_window, candidate) &&
         take_local_time(command.device.time.local_s, time_manager_, local_time_s)
     };
     if (!valid) {
@@ -248,14 +297,17 @@ bool CommandHandler::handle(const Command& command, std::int64_t now_us) {
         ESP_LOGI(
             TAG,
             "Settings -> moistureTarget %.1f, moistureDeadband %.1f, adcMin %u, adcMax %u, "
-            "runLength %lld s, waitTime %lld s, automatic %s",
+            "runLength %lld s, waitTime %lld s, automatic %s, quietWindow.enabled %s %s-%s",
             settings.moisture_target,
             settings.moisture_deadband,
             static_cast<unsigned>(settings.sensor_calibration.adc_min),
             static_cast<unsigned>(settings.sensor_calibration.adc_max),
             static_cast<long long>(time_utils::to_seconds_floor(settings.irrigation_run_length_us)),
             static_cast<long long>(time_utils::to_seconds_floor(settings.irrigation_wait_time_us)),
-            settings.automatic_irrigation ? "true" : "false"
+            settings.automatic_irrigation ? "true" : "false",
+            settings.quiet_window.enabled ? "true" : "false",
+            time_utils::format_time_of_day(settings.quiet_window.start_s).data(),
+            time_utils::format_time_of_day(settings.quiet_window.end_s).data()
         );
     }
 

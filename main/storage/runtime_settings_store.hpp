@@ -26,6 +26,7 @@ public:
 private:
     void load() const;
     void load_sensor_calibration(bool& unreadable) const;
+    void load_quiet_window(bool& unreadable) const;
     void save() const;
 
     RuntimeSettings& runtime_settings_;

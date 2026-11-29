@@ -4,9 +4,11 @@
 #include <cstdint>
 
 #include "hardware/adc_range.hpp"
+#include "quiet_window.hpp"
 #include "sensor_calibration.hpp"
 #include "shared/constants.hpp"
 #include "shared/math_utils.hpp"
+#include "shared/time_utils.hpp"
 
 // What a runtime setting may hold. Each rule is written as what it admits, which
 // leaves NaN out.
@@ -44,6 +46,14 @@ constexpr bool is_valid_irrigation_run_length(std::int64_t irrigation_run_length
 constexpr bool is_valid_irrigation_wait_time(std::int64_t irrigation_wait_time_us) {
     return irrigation_wait_time_us >= MIN_IRRIGATION_WAIT_TIME_US &&
            irrigation_wait_time_us <= MAX_IRRIGATION_WAIT_TIME_US;
+}
+
+// Ends that meet would leave a window of no length, or of the whole day.
+// The rule holds whether the window is enabled or not.
+constexpr bool is_valid_quiet_window(const QuietWindow& quiet_window) {
+    return time_utils::is_whole_minute_of_day(quiet_window.start_s) &&
+           time_utils::is_whole_minute_of_day(quiet_window.end_s) &&
+           quiet_window.start_s != quiet_window.end_s;
 }
 
 }  // namespace settings_rules

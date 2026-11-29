@@ -44,6 +44,7 @@
 #include "network/wifi_manager.hpp"
 #include "network/wifi_mode.hpp"
 #include "periodic_task.hpp"
+#include "quiet_window.hpp"
 #include "reset_reason.hpp"
 #include "runtime_settings.hpp"
 #include "sensor_calibration.hpp"
@@ -56,6 +57,7 @@
 #include "shared/math_utils.hpp"
 #include "shared/mqtt_utils.hpp"
 #include "shared/pem_utils.hpp"
+#include "shared/time_utils.hpp"
 #include "shared/time_zone_utils.hpp"
 #include "storage/runtime_settings_store.hpp"
 #include "system_info.hpp"
@@ -87,7 +89,19 @@ constexpr std::int64_t IRRIGATION_WAIT_TIME_US{
 constexpr std::int64_t IRRIGATION_BOOT_LOCKOUT_US{
     config::IRRIGATION_BOOT_LOCKOUT_S * constants::US_PER_S
 };
+constexpr std::optional<std::int64_t> QUIET_WINDOW_START_S{
+    time_utils::parse_time_of_day(config::QUIET_WINDOW_START)
+};
+constexpr std::optional<std::int64_t> QUIET_WINDOW_END_S{
+    time_utils::parse_time_of_day(config::QUIET_WINDOW_END)
+};
 constexpr std::optional<time_zones::TimeZone> LISTED_TIME_ZONE{time_zones::find(config::TIME_ZONE)};
+
+constexpr QuietWindow QUIET_WINDOW{
+    .enabled = config::QUIET_WINDOW_ENABLED,
+    .start_s = QUIET_WINDOW_START_S.value_or(0),
+    .end_s = QUIET_WINDOW_END_S.value_or(0),
+};
 
 constexpr AdcReader::Config ADC_READER_CONFIG{
     .unit = config::SENSOR_ADC_UNIT,
@@ -441,6 +455,14 @@ static_assert(
     "IRRIGATION_WAIT_TIME_S is outside what a command may set"
 );
 
+static_assert(
+    QUIET_WINDOW_START_S.has_value() && QUIET_WINDOW_END_S.has_value(),
+    "QUIET_WINDOW_START and QUIET_WINDOW_END must be HH:MM, 00:00 to 23:59"
+);
+static_assert(
+    settings_rules::is_valid_quiet_window(QUIET_WINDOW),
+    "QUIET_WINDOW_START and QUIET_WINDOW_END must differ"
+);
 static_assert(LISTED_TIME_ZONE.has_value(), "TIME_ZONE is not listed in data/time_zones.txt");
 
 static_assert(config::SENSOR_ADC_UNIT < SOC_ADC_PERIPH_NUM, "SENSOR_ADC_UNIT is not on this chip");
@@ -533,6 +555,7 @@ constexpr RuntimeSettings::Config RUNTIME_SETTINGS_CONFIG{
     .irrigation_run_length_us = IRRIGATION_RUN_LENGTH_US,
     .irrigation_wait_time_us = IRRIGATION_WAIT_TIME_US,
     .automatic_irrigation = config::AUTOMATIC_IRRIGATION,
+    .quiet_window = QUIET_WINDOW,
 };
 
 // The name from config, not the list entry, which would put the whole zone list in flash
@@ -635,7 +658,9 @@ Application& create_application() {
     static PeriodicTask<SensorSampler> sensor_task{SENSOR_TASK_CONFIG, sensor_sampler};
 
     static TimeManager time_manager{TIME_MANAGER_CONFIG};
-    static const IrrigationPolicy irrigation_policy{runtime_settings, IRRIGATION_POLICY_CONFIG};
+    static const IrrigationPolicy irrigation_policy{
+        runtime_settings, time_manager, IRRIGATION_POLICY_CONFIG
+    };
     static IrrigationController irrigation_controller{
         pump, irrigation_policy, runtime_settings, IRRIGATION_CONTROLLER_CONFIG
     };

@@ -117,6 +117,14 @@ public:
                 // becomes eligible, never a second early.
                 .remaining_wait_time_s =
                     time_utils::to_seconds_ceil(irrigation_state.remaining_wait_time_us),
+                .quiet_window = {
+                    .enabled = runtime_settings.quiet_window().enabled,
+                    .start =
+                        time_utils::format_time_of_day(runtime_settings.quiet_window().start_s),
+                    .end = time_utils::format_time_of_day(runtime_settings.quiet_window().end_s),
+                    .active =
+                        runtime_settings.quiet_window().active_at(local_time_of_day(time_info)),
+                },
             },
         };
         telemetry.fault_count = std::min(faults.size(), Telemetry::MAX_FAULTS);
@@ -130,6 +138,13 @@ public:
     }
 
 private:
+    static constexpr std::optional<std::int64_t> local_time_of_day(const TimeInfo& time_info) {
+        if (!time_info.local_s) {
+            return std::nullopt;
+        }
+        return time_utils::time_of_day(*time_info.local_s);
+    }
+
     static constexpr Telemetry::Time time(const TimeInfo& time_info) {
         return {
             .source = time_info.source,

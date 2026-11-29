@@ -1,6 +1,7 @@
 #include <doctest.h>
 #include <driver/gpio.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <initializer_list>
 #include <limits>
@@ -15,6 +16,7 @@
 #include "hardware/pump.hpp"
 #include "irrigation_controller.hpp"
 #include "irrigation_policy.hpp"
+#include "quiet_window.hpp"
 #include "shared/constants.hpp"
 #include "shared/time_utils.hpp"
 #include "shared/time_zone_utils.hpp"
@@ -39,6 +41,15 @@ constexpr double RUN_LENGTH_S{static_cast<double>(RUN_LENGTH_US) / static_cast<d
 constexpr double WAIT_TIME_S{static_cast<double>(WAIT_TIME_US) / static_cast<double>(US_PER_S)};
 constexpr std::int64_t NOW_US{0};
 
+constexpr QuietWindow QUIET_WINDOW{.enabled = false, .start_s = 79200, .end_s = 21600};
+
+// Five characters as the decoder hands them on, unchecked
+time_utils::TimeOfDayText clock_text(std::string_view text) {
+    time_utils::TimeOfDayText copy{};
+    std::ranges::copy(text.substr(0, copy.size() - 1), copy.begin());
+    return copy;
+}
+
 // In UTC, where every local time in the span is one the clock has
 constexpr TimeManager::Config UTC{.zone = "UTC", .rule = {}};
 
@@ -60,10 +71,14 @@ struct Fixture {
         .sensor_calibration = {.adc_min = ADC_MIN, .adc_max = ADC_MAX},
         .irrigation_run_length_us = RUN_LENGTH_US,
         .irrigation_wait_time_us = WAIT_TIME_US,
-        .automatic_irrigation = true
+        .automatic_irrigation = true,
+        .quiet_window = QUIET_WINDOW,
     }};
+    TimeManager time_manager;
     IrrigationPolicy irrigation_policy{
-        runtime_settings, IrrigationPolicy::Config{.max_reading_age_us = 60 * US_PER_S}
+        runtime_settings,
+        time_manager,
+        IrrigationPolicy::Config{.max_reading_age_us = 60 * US_PER_S}
     };
     IrrigationController irrigation_controller{
         pump,
@@ -71,7 +86,6 @@ struct Fixture {
         runtime_settings,
         IrrigationController::Config{.boot_lockout_us = 0}
     };
-    TimeManager time_manager;
     CommandHandler handler{runtime_settings, irrigation_controller, time_manager};
 
     // Handles the command. False when it is refused or changes nothing.
@@ -696,6 +710,86 @@ TEST_CASE("a pump request in a refused command is refused with it") {
 TEST_CASE("pump requests change no setting") {
     Fixture fixture{};
     CHECK_FALSE(fixture.apply(pump_request_command(true, true)));
+}
+
+TEST_CASE("a quiet window carried whole is set as sent") {
+    Fixture fixture{};
+    Command command{};
+    command.irrigation.quiet_window = {
+        .enabled = true, .start = clock_text("23:00"), .end = clock_text("07:00")
+    };
+    CHECK(fixture.apply(command));
+    CHECK(
+        fixture.runtime_settings.quiet_window() ==
+        QuietWindow{.enabled = true, .start_s = 82800, .end_s = 25200}
+    );
+}
+
+TEST_CASE("the quiet window flag alone keeps the start and end in use") {
+    Fixture fixture{};
+    Command command{};
+    command.irrigation.quiet_window.enabled = true;
+    CHECK(fixture.apply(command));
+    CHECK(
+        fixture.runtime_settings.quiet_window() ==
+        QuietWindow{.enabled = true, .start_s = 79200, .end_s = 21600}
+    );
+}
+
+TEST_CASE("start and end without the flag keep the flag in use") {
+    Fixture fixture{};
+    Command command{};
+    command.irrigation.quiet_window = {
+        .enabled = std::nullopt, .start = clock_text("23:00"), .end = clock_text("05:00")
+    };
+    CHECK(fixture.apply(command));
+    CHECK(
+        fixture.runtime_settings.quiet_window() ==
+        QuietWindow{.enabled = false, .start_s = 82800, .end_s = 18000}
+    );
+}
+
+TEST_CASE("half a quiet window refuses the command, whichever half it is") {
+    for (const Command::QuietWindow& sent :
+         {Command::QuietWindow{.enabled = true, .start = clock_text("06:00"), .end = std::nullopt},
+          Command::QuietWindow{
+              .enabled = std::nullopt, .start = std::nullopt, .end = clock_text("05:00")
+          }}) {
+        Fixture fixture{};
+        Command command{};
+        command.irrigation.quiet_window = sent;
+        CHECK_FALSE(fixture.apply(command));
+        CHECK(fixture.runtime_settings.quiet_window() == QUIET_WINDOW);
+    }
+}
+
+TEST_CASE("an end that is not HH:MM refuses the command") {
+    for (const std::string_view sent : {"24:00", "22:60", "22-00", "ab:cd", "-1:00", " 7:00", ""}) {
+        CAPTURE(sent);
+        for (const Command::QuietWindow& window :
+             {Command::QuietWindow{
+                  .enabled = true, .start = clock_text(sent), .end = clock_text("07:00")
+              },
+              Command::QuietWindow{
+                  .enabled = true, .start = clock_text("23:00"), .end = clock_text(sent)
+              }}) {
+            Fixture fixture{};
+            Command command{};
+            command.irrigation.quiet_window = window;
+            CHECK_FALSE(fixture.apply(command));
+            CHECK(fixture.runtime_settings.quiet_window() == QUIET_WINDOW);
+        }
+    }
+}
+
+TEST_CASE("ends that meet refuse the command") {
+    Fixture fixture{};
+    Command command{};
+    command.irrigation.quiet_window = {
+        .enabled = true, .start = clock_text("07:00"), .end = clock_text("07:00")
+    };
+    CHECK_FALSE(fixture.apply(command));
+    CHECK(fixture.runtime_settings.quiet_window() == QUIET_WINDOW);
 }
 
 TEST_CASE("a command without a local time leaves the time unset") {

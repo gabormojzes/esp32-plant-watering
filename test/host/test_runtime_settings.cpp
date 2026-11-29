@@ -15,6 +15,7 @@ constexpr std::uint16_t ADC_MIN{1000};
 constexpr std::uint16_t ADC_MAX{3000};
 constexpr std::int64_t RUN_LENGTH_US{1000};
 constexpr std::int64_t WAIT_TIME_US{5000};
+constexpr QuietWindow QUIET_WINDOW{.enabled = false, .start_s = 79200, .end_s = 21600};
 
 constexpr float NOT_A_NUMBER{std::numeric_limits<float>::quiet_NaN()};
 constexpr float INFINITY_F{std::numeric_limits<float>::infinity()};
@@ -27,7 +28,8 @@ struct Fixture : RuntimeSettings {
               .sensor_calibration = {.adc_min = ADC_MIN, .adc_max = ADC_MAX},
               .irrigation_run_length_us = RUN_LENGTH_US,
               .irrigation_wait_time_us = WAIT_TIME_US,
-              .automatic_irrigation = true
+              .automatic_irrigation = true,
+              .quiet_window = QUIET_WINDOW
           }} {}
 };
 
@@ -157,4 +159,18 @@ TEST_CASE("set_irrigation_wait_time accepts the maximum inclusive and rejects ab
     CHECK(fixture.irrigation_wait_time() == settings_rules::MAX_IRRIGATION_WAIT_TIME_US);
     CHECK_FALSE(fixture.set_irrigation_wait_time(settings_rules::MAX_IRRIGATION_WAIT_TIME_US + 1));
     CHECK(fixture.irrigation_wait_time() == settings_rules::MAX_IRRIGATION_WAIT_TIME_US);
+}
+
+TEST_CASE("set_quiet_window takes a valid window whole") {
+    Fixture fixture{};
+    const QuietWindow window{.enabled = true, .start_s = 3600, .end_s = 7200};
+    CHECK(fixture.set_quiet_window(window));
+    CHECK(fixture.quiet_window() == window);
+    CHECK(fixture.config().quiet_window == window);
+}
+
+TEST_CASE("set_quiet_window refuses a window the rules refuse and keeps the one in use") {
+    Fixture fixture{};
+    CHECK_FALSE(fixture.set_quiet_window({.enabled = true, .start_s = 3600, .end_s = 3600}));
+    CHECK(fixture.quiet_window() == QUIET_WINDOW);
 }

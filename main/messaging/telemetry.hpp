@@ -7,6 +7,7 @@
 
 #include "fault/fault_definitions.hpp"
 #include "shared/net_utils.hpp"
+#include "shared/time_utils.hpp"
 
 // One frame as it is sent, with every value already in the units and spellings
 // the wire carries
@@ -113,6 +114,14 @@ struct Telemetry {
         bool faulted{false};
     };
 
+    struct QuietWindow {
+        bool enabled{false};
+        // "HH:MM"
+        time_utils::TimeOfDayText start{};
+        time_utils::TimeOfDayText end{};
+        bool active{false};
+    };
+
     struct Irrigation {
         float moisture_target{0.0f};
         float moisture_deadband{0.0f};
@@ -120,6 +129,7 @@ struct Telemetry {
         std::int64_t run_length_s{0};
         std::int64_t wait_time_s{0};
         std::int64_t remaining_wait_time_s{0};
+        QuietWindow quiet_window{};
     };
 
     // Room for every defined fault, which keeps a frame from carrying a partial

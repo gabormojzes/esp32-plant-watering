@@ -1,11 +1,15 @@
 #include <doctest.h>
 #include <driver/gpio.h>
 
+#include <cstdint>
+
+#include "fake_system_time.hpp"
 #include "hardware/gpio_output.hpp"
 #include "hardware/pump.hpp"
 #include "irrigation_controller.hpp"
 #include "irrigation_policy.hpp"
 #include "runtime_settings.hpp"
+#include "time/time_manager.hpp"
 
 namespace {
 
@@ -30,6 +34,12 @@ constexpr SensorSnapshot FAULTED{.smoothed = 40.0f, .ready = true, .faulted = tr
 // wait is owed before the first run
 constexpr std::int64_t START_US{1000};
 
+// Inside and outside the quiet window the cases below enable, as local times on
+// the first day of the clock's span
+constexpr QuietWindow NIGHT{.enabled = true, .start_s = 79200, .end_s = 21600};
+constexpr std::int64_t MIDNIGHT_S{0};
+constexpr std::int64_t NOON_S{43200};
+
 // The controller under test, driving a real pump on a stubbed pin
 struct Fixture {
     explicit Fixture(std::int64_t boot_lockout_us = LOCKOUT_US)
@@ -39,6 +49,7 @@ struct Fixture {
               runtime_settings,
               IrrigationController::Config{.boot_lockout_us = boot_lockout_us}
           } {
+        fake_system_time::now_us = 0;
         gpio_stub_level = 0;
         gpio_stub_set_level_calls = 0;
         pump.init();
@@ -59,10 +70,13 @@ struct Fixture {
         .sensor_calibration = {.adc_min = 0, .adc_max = 4095},
         .irrigation_run_length_us = RUN_LENGTH_US,
         .irrigation_wait_time_us = WAIT_TIME_US,
-        .automatic_irrigation = true
+        .automatic_irrigation = true,
+        .quiet_window = {}
     }};
+    // Not set until a case sets it, in UTC
+    TimeManager time_manager{{.zone = "UTC", .rule = {}}};
     IrrigationPolicy irrigation_policy{
-        runtime_settings, IrrigationPolicy::Config{.max_reading_age_us = MAX_AGE_US}
+        runtime_settings, time_manager, IrrigationPolicy::Config{.max_reading_age_us = MAX_AGE_US}
     };
     IrrigationController controller;
 };
@@ -404,4 +418,49 @@ TEST_CASE("request never runs a faulted pump and counts nothing") {
     fixture.controller.request(PumpRequest::Run, START_US);
     CHECK_FALSE(fixture.pump.is_on());
     CHECK(fixture.controller.state(START_US).run_count == 0);
+}
+
+TEST_CASE("an automatic run holds off inside the quiet window and starts once it ends") {
+    Fixture fixture{};
+    REQUIRE(fixture.runtime_settings.set_quiet_window(NIGHT));
+
+    fixture.time_manager.set_local(MIDNIGHT_S);
+    fixture.controller.update(DRY, START_US);
+    CHECK_FALSE(fixture.pump.is_on());
+
+    fixture.time_manager.set_local(NOON_S);
+    fixture.controller.update(DRY, START_US + 1);
+    CHECK(fixture.pump.is_on());
+}
+
+TEST_CASE("the quiet window ends an automatic run in progress") {
+    Fixture fixture{};
+    REQUIRE(fixture.runtime_settings.set_quiet_window(NIGHT));
+    fixture.time_manager.set_local(NOON_S);
+    fixture.controller.update(DRY, START_US);
+    REQUIRE(fixture.pump.is_on());
+
+    fixture.time_manager.set_local(MIDNIGHT_S);
+    fixture.controller.update(DRY, START_US + 1);
+    CHECK_FALSE(fixture.pump.is_on());
+}
+
+TEST_CASE("a manual run goes on through the quiet window") {
+    Fixture fixture{};
+    REQUIRE(fixture.runtime_settings.set_quiet_window(NIGHT));
+    fixture.time_manager.set_local(MIDNIGHT_S);
+    fixture.controller.request(PumpRequest::Run, START_US);
+    REQUIRE(fixture.pump.is_on());
+
+    fixture.controller.update(WET, START_US + 1);
+    CHECK(fixture.pump.is_on());
+}
+
+TEST_CASE("the quiet window is off while the device time is not set") {
+    Fixture fixture{};
+    REQUIRE(fixture.runtime_settings.set_quiet_window(NIGHT));
+
+    // The clock reads midnight, but no time was ever set.
+    fixture.controller.update(DRY, START_US);
+    CHECK(fixture.pump.is_on());
 }

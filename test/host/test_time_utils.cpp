@@ -2,11 +2,13 @@
 
 #include <cstdint>
 #include <limits>
+#include <string_view>
 
 #include "shared/time_utils.hpp"
 
 using constants::S_PER_DAY;
 using constants::S_PER_HOUR;
+using constants::S_PER_MIN;
 using constants::US_PER_S;
 
 namespace {
@@ -262,4 +264,78 @@ TEST_CASE("weekday_from_days counts from Sunday") {
 TEST_CASE("the time span runs from the epoch to the last second of 9999") {
     CHECK(time_utils::MIN_TIME_S == 0);
     CHECK(time_utils::MAX_TIME_S == 253402300799);
+}
+
+TEST_CASE("parse_time_of_day reads HH:MM as seconds since midnight") {
+    CHECK(time_utils::parse_time_of_day("00:00") == 0);
+    CHECK(time_utils::parse_time_of_day("06:00") == 6 * S_PER_HOUR);
+    CHECK(time_utils::parse_time_of_day("22:30") == (22 * S_PER_HOUR) + (30 * S_PER_MIN));
+    CHECK(time_utils::parse_time_of_day("23:59") == S_PER_DAY - S_PER_MIN);
+}
+
+TEST_CASE("parse_time_of_day refuses any other text") {
+    for (const std::string_view text :
+         {"",
+          "6:00",
+          "06:0",
+          "06.00",
+          "0600",
+          "24:00",
+          "23:60",
+          " 06:00",
+          "06:00 ",
+          "-1:00",
+          "0a:00",
+          "06:00:00"}) {
+        CAPTURE(text);
+        CHECK_FALSE(time_utils::parse_time_of_day(text).has_value());
+    }
+}
+
+TEST_CASE("is_whole_minute_of_day admits every minute from midnight to 23:59") {
+    CHECK(time_utils::is_whole_minute_of_day(0));
+    CHECK(time_utils::is_whole_minute_of_day(22 * S_PER_HOUR));
+    CHECK(time_utils::is_whole_minute_of_day(S_PER_DAY - S_PER_MIN));
+}
+
+TEST_CASE("is_whole_minute_of_day refuses a partial minute and anything outside the day") {
+    for (const std::int64_t seconds :
+         {std::int64_t{1},
+          S_PER_MIN + 30,
+          S_PER_DAY - 1,
+          S_PER_DAY,
+          -S_PER_MIN,
+          WIDEST_S,
+          NARROWEST_S}) {
+        CAPTURE(seconds);
+        CHECK_FALSE(time_utils::is_whole_minute_of_day(seconds));
+    }
+}
+
+TEST_CASE("format_time_of_day writes HH:MM, dropping the seconds") {
+    CHECK(std::string_view{time_utils::format_time_of_day(0).data()} == "00:00");
+    CHECK(
+        std::string_view{time_utils::format_time_of_day((22 * S_PER_HOUR) + 59).data()} == "22:00"
+    );
+    CHECK(std::string_view{time_utils::format_time_of_day(S_PER_DAY - 1).data()} == "23:59");
+}
+
+TEST_CASE("format_time_of_day reads any count of seconds as its time of day") {
+    CHECK(std::string_view{time_utils::format_time_of_day(S_PER_DAY + 60).data()} == "00:01");
+    CHECK(std::string_view{time_utils::format_time_of_day(-60).data()} == "23:59");
+    const std::int64_t lowest{std::numeric_limits<std::int64_t>::min()};
+    const std::int64_t of_day{time_utils::time_of_day(lowest)};
+    CHECK(
+        time_utils::parse_time_of_day(time_utils::format_time_of_day(lowest).data()) ==
+        of_day - (of_day % S_PER_MIN)
+    );
+}
+
+TEST_CASE("format_time_of_day and parse_time_of_day round-trip every minute of the day") {
+    for (std::int64_t minute{0}; minute < S_PER_DAY / S_PER_MIN; ++minute) {
+        const std::int64_t seconds{minute * S_PER_MIN};
+        CHECK(
+            time_utils::parse_time_of_day(time_utils::format_time_of_day(seconds).data()) == seconds
+        );
+    }
 }

@@ -7,7 +7,7 @@
 struct Payload {
     // Fits the widest telemetry frame, a full fault list included, with headroom
     // for new fields.
-    static constexpr std::size_t BUFFER_SIZE{2304};
+    static constexpr std::size_t BUFFER_SIZE{2500};
 
     int length{0};
     // Only the first `length` bytes are valid

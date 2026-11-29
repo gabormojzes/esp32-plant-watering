@@ -8,6 +8,7 @@
 
 #include "messaging/json_codec.hpp"
 #include "shared/net_utils.hpp"
+#include "shared/time_utils.hpp"
 
 namespace {
 
@@ -102,6 +103,12 @@ TEST_CASE("encode_telemetry writes every field as it is given") {
             .run_length_s = 5,
             .wait_time_s = 60,
             .remaining_wait_time_s = 30,
+            .quiet_window = {
+                .enabled = true,
+                .start = time_utils::format_time_of_day(79200),
+                .end = time_utils::format_time_of_day(21600),
+                .active = true
+            },
         },
     };
     Payload payload{};
@@ -125,7 +132,8 @@ TEST_CASE("encode_telemetry writes every field as it is given") {
         R"("pump":{"runCount":3,"on":true,"currentRunTime":4,"idleTime":9,"totalRunTime":12,)"
         R"("faulted":false},)"
         R"("irrigation":{"moistureTarget":55.50,"moistureDeadband":0.50,"automatic":true,)"
-        R"("runLength":5,"waitTime":60,"remainingWaitTime":30},)"
+        R"("runLength":5,"waitTime":60,"remainingWaitTime":30,)"
+        R"("quietWindow":{"enabled":true,"start":"22:00","end":"06:00","active":true}},)"
         R"("faults":[]})"
     );
 }
@@ -444,7 +452,10 @@ TEST_CASE("fields outside their group are ignored") {
 
 TEST_CASE("a group carried as a non-object yields nullopt") {
     for (const std::string_view json :
-         {R"({"irrigation":55.5})", R"({"device":[7]})", R"({"pump":null})"}) {
+         {R"({"irrigation":55.5})",
+          R"({"device":[7]})",
+          R"({"pump":null})",
+          R"({"irrigation":{"quietWindow":"22:00"}})"}) {
         CAPTURE(json);
         CHECK_FALSE(json_codec::decode_command(make_payload(json)));
     }
@@ -527,8 +538,11 @@ TEST_CASE("a payload nested past the limit yields nullopt") {
     CHECK(
         json_codec::decode_command(make_payload(
             R"({"sensor":{"calibration":{"adcMin":1200,"adcMax":2900}},)"
-            R"("irrigation":{"moistureTarget":50,"moistureDeadband":0.5,"automatic":true,"runLength":60,)"
-            R"("waitTime":3600},"pump":{"run":true,"stop":false},"device":{"time":{"local":0}}})"
+            R"("irrigation":{"moistureTarget":50,"moistureDeadband":0.5,"automatic":true,)"
+            R"("runLength":60,"waitTime":3600,)"
+            R"("quietWindow":{"enabled":true,"start":"22:00","end":"06:00"}},)"
+            R"("pump":{"run":false,"stop":false},)"
+            R"("device":{"time":{"local":0}}})"
         ))
     );
 
@@ -543,6 +557,42 @@ TEST_CASE("a payload nested past the limit yields nullopt") {
             make_payload(R"({"irrigation":{"runLength":60,"extra":{"x":{}}}})")
         )
     );
+}
+
+TEST_CASE("decode_command takes out the quiet window as sent") {
+    const std::optional<Command> command{json_codec::decode_command(make_payload(
+        R"({"irrigation":{"quietWindow":{"enabled":true,"start":"22:00","end":"99:99"}}})"
+    ))};
+    REQUIRE(command);
+    CHECK(command->irrigation.quiet_window.enabled == true);
+    REQUIRE(command->irrigation.quiet_window.start);
+    CHECK(std::string_view{command->irrigation.quiet_window.start->data()} == "22:00");
+    REQUIRE(command->irrigation.quiet_window.end);
+    CHECK(std::string_view{command->irrigation.quiet_window.end->data()} == "99:99");
+}
+
+TEST_CASE("decode_command takes out a quiet window end of any other length as empty text") {
+    for (const std::string_view json :
+         {R"({"irrigation":{"quietWindow":{"start":"7:00","end":"22:00:00"}}})",
+          R"({"irrigation":{"quietWindow":{"start":"","end":"22:00 "}}})"}) {
+        CAPTURE(json);
+        const std::optional<Command> command{json_codec::decode_command(make_payload(json))};
+        REQUIRE(command);
+        REQUIRE(command->irrigation.quiet_window.start);
+        CHECK(std::string_view{command->irrigation.quiet_window.start->data()}.empty());
+        REQUIRE(command->irrigation.quiet_window.end);
+        CHECK(std::string_view{command->irrigation.quiet_window.end->data()}.empty());
+    }
+}
+
+TEST_CASE("a quiet window field of another type yields nullopt") {
+    for (const std::string_view json :
+         {R"({"irrigation":{"quietWindow":{"start":79200,"end":"06:00"}}})",
+          R"({"irrigation":{"quietWindow":{"start":"22:00","end":null}}})",
+          R"({"irrigation":{"quietWindow":{"enabled":"true"}}})"}) {
+        CAPTURE(json);
+        CHECK_FALSE(json_codec::decode_command(make_payload(json)));
+    }
 }
 
 TEST_CASE("decode_command takes out the local time as sent") {

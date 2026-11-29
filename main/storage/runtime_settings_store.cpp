@@ -12,6 +12,7 @@
 
 #include "fault/fault_definitions.hpp"
 #include "fault/faults.hpp"
+#include "quiet_window.hpp"
 
 namespace {
 
@@ -27,6 +28,9 @@ constexpr char KEY_SENSOR_ADC_MAX[]{"sensorAdcMax"};
 constexpr char KEY_IRRIGATION_RUN_LENGTH_US[]{"irrigationRun"};
 constexpr char KEY_IRRIGATION_WAIT_TIME_US[]{"irrigationWait"};
 constexpr char KEY_AUTOMATIC_IRRIGATION[]{"autoIrrigation"};
+constexpr char KEY_QUIET_WINDOW_ENABLED[]{"quietEnabled"};
+constexpr char KEY_QUIET_WINDOW_START_S[]{"quietStart"};
+constexpr char KEY_QUIET_WINDOW_END_S[]{"quietEnd"};
 
 // A missing key is normal on a fresh device or after a version bump, and stays
 // silent. Any other error means a stored value could not be read, and the
@@ -113,6 +117,7 @@ void RuntimeSettingsStore::load() const {
                 ESP_LOGW(TAG, "Stored %s rejected, keeping default", KEY_AUTOMATIC_IRRIGATION);
             }
         }
+        load_quiet_window(unreadable);
     } else {
         // With no set, or one from another version, erase it; the next save
         // writes this version. An unreadable stamp also lands here, dropping a
@@ -170,6 +175,40 @@ void RuntimeSettingsStore::load_sensor_calibration(bool& unreadable) const {
     }
 }
 
+// Set as one, for the reason load() gives for the band. The flag is stored as 0 or 1.
+void RuntimeSettingsStore::load_quiet_window(bool& unreadable) const {
+    const std::optional<std::uint32_t> stored_enabled{
+        stored(nvs_.get_u32(KEY_QUIET_WINDOW_ENABLED), KEY_QUIET_WINDOW_ENABLED, unreadable)
+    };
+    const std::optional<std::uint32_t> stored_start_s{
+        stored(nvs_.get_u32(KEY_QUIET_WINDOW_START_S), KEY_QUIET_WINDOW_START_S, unreadable)
+    };
+    const std::optional<std::uint32_t> stored_end_s{
+        stored(nvs_.get_u32(KEY_QUIET_WINDOW_END_S), KEY_QUIET_WINDOW_END_S, unreadable)
+    };
+    if (!stored_enabled && !stored_start_s && !stored_end_s) {
+        return;
+    }
+    const QuietWindow in_use{runtime_settings_.quiet_window()};
+    const bool flag_fits{!stored_enabled || *stored_enabled <= 1};
+    const bool landed{
+        flag_fits && runtime_settings_.set_quiet_window({
+                         .enabled = stored_enabled ? (*stored_enabled == 1) : in_use.enabled,
+                         .start_s = stored_start_s ? std::int64_t{*stored_start_s} : in_use.start_s,
+                         .end_s = stored_end_s ? std::int64_t{*stored_end_s} : in_use.end_s,
+                     })
+    };
+    if (!landed) {
+        ESP_LOGW(
+            TAG,
+            "Stored %s/%s/%s rejected, keeping defaults",
+            KEY_QUIET_WINDOW_ENABLED,
+            KEY_QUIET_WINDOW_START_S,
+            KEY_QUIET_WINDOW_END_S
+        );
+    }
+}
+
 void RuntimeSettingsStore::mark_dirty() {
     dirty_ = true;
 }
@@ -186,11 +225,13 @@ void RuntimeSettingsStore::save_if_dirty() {
 }
 
 void RuntimeSettingsStore::save() const {
+    const QuietWindow quiet_window{runtime_settings_.quiet_window()};
+
     // The version goes last. Before the first stamp, a save cut short leaves no
     // version and is dropped on the next boot. Once stamped, a save cut short
     // reads back as a mix of two generations. That is harmless, because load()
-    // bounds every value through the setters, the band and the calibration each
-    // as a pair.
+    // bounds every value through the setters, the band, the calibration and the
+    // quiet window each as one.
     const bool written{
         nvs_.set_float(KEY_MOISTURE_TARGET, runtime_settings_.moisture_target()) &&
         nvs_.set_float(KEY_MOISTURE_DEADBAND, runtime_settings_.moisture_deadband()) &&
@@ -199,6 +240,9 @@ void RuntimeSettingsStore::save() const {
         nvs_.set_i64(KEY_IRRIGATION_RUN_LENGTH_US, runtime_settings_.irrigation_run_length()) &&
         nvs_.set_i64(KEY_IRRIGATION_WAIT_TIME_US, runtime_settings_.irrigation_wait_time()) &&
         nvs_.set_u32(KEY_AUTOMATIC_IRRIGATION, runtime_settings_.automatic_irrigation() ? 1 : 0) &&
+        nvs_.set_u32(KEY_QUIET_WINDOW_ENABLED, quiet_window.enabled ? 1 : 0) &&
+        nvs_.set_u32(KEY_QUIET_WINDOW_START_S, static_cast<std::uint32_t>(quiet_window.start_s)) &&
+        nvs_.set_u32(KEY_QUIET_WINDOW_END_S, static_cast<std::uint32_t>(quiet_window.end_s)) &&
         nvs_.set_u32(KEY_VERSION, config_.version) && nvs_.commit()
     };
     if (written) {

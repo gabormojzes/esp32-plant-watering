@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "quiet_window.hpp"
 #include "sensor_calibration.hpp"
 #include "settings_rules.hpp"
 
@@ -18,6 +19,7 @@ public:
         std::int64_t irrigation_run_length_us;
         std::int64_t irrigation_wait_time_us;
         bool automatic_irrigation;
+        QuietWindow quiet_window;
 
         bool operator==(const Config&) const = default;
     };
@@ -28,7 +30,8 @@ public:
           sensor_calibration_{config.sensor_calibration},
           irrigation_run_length_us_{config.irrigation_run_length_us},
           irrigation_wait_time_us_{config.irrigation_wait_time_us},
-          automatic_irrigation_{config.automatic_irrigation} {}
+          automatic_irrigation_{config.automatic_irrigation},
+          quiet_window_{config.quiet_window} {}
 
     // Target and deadband bound each other and are set as one, because a pair
     // that is valid together can be refused when its halves land one at a time.
@@ -72,6 +75,14 @@ public:
         automatic_irrigation_ = automatic_irrigation;
     }
 
+    [[nodiscard]] bool set_quiet_window(const QuietWindow& quiet_window) {
+        if (!settings_rules::is_valid_quiet_window(quiet_window)) {
+            return false;
+        }
+        quiet_window_ = quiet_window;
+        return true;
+    }
+
     float moisture_target() const {
         return moisture_target_;
     }
@@ -96,6 +107,10 @@ public:
         return automatic_irrigation_;
     }
 
+    QuietWindow quiet_window() const {
+        return quiet_window_;
+    }
+
     // Every value in use, in the shape the class is seeded from
     Config config() const {
         return {
@@ -105,6 +120,7 @@ public:
             .irrigation_run_length_us = irrigation_run_length_us_,
             .irrigation_wait_time_us = irrigation_wait_time_us_,
             .automatic_irrigation = automatic_irrigation_,
+            .quiet_window = quiet_window_,
         };
     }
 
@@ -115,4 +131,5 @@ private:
     std::int64_t irrigation_run_length_us_{0};
     std::int64_t irrigation_wait_time_us_{0};
     bool automatic_irrigation_{false};
+    QuietWindow quiet_window_{};
 };

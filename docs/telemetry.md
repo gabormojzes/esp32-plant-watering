@@ -61,6 +61,10 @@ frame is the same over every transport ([MQTT](mqtt.md), [HTTP API](http-api.md)
 | `irrigation.runLength` | integer | s | Configured run length |
 | `irrigation.waitTime` | integer | s | Configured wait between runs |
 | `irrigation.remainingWaitTime` | integer | s | Seconds before an automatic run may start, `0` when eligible. Counts down while automatic irrigation is off too |
+| `irrigation.quietWindow.enabled` | boolean | | The quiet window is on |
+| `irrigation.quietWindow.start` | string | | Where the window starts, `"HH:MM"` on the local clock |
+| `irrigation.quietWindow.end` | string | | Where the window ends, `"HH:MM"` on the local clock |
+| `irrigation.quietWindow.active` | boolean | | The window holds automatic irrigation off now: it is on, the time is set, and the local clock is inside it |
 | `faults` | array | | Every fault raised since boot, empty when there are none |
 | `faults[].code` | string | | The fault's code |
 | `faults[].active` | boolean | | The condition still holds |
@@ -147,7 +151,13 @@ frame is the same over every transport ([MQTT](mqtt.md), [HTTP API](http-api.md)
     "automatic": true,
     "runLength": 1,
     "waitTime": 3600,
-    "remainingWaitTime": 0
+    "remainingWaitTime": 0,
+    "quietWindow": {
+      "enabled": true,
+      "start": "22:00",
+      "end": "06:00",
+      "active": false
+    }
   },
   "faults": [
     { "code": "WWIF02", "active": false }

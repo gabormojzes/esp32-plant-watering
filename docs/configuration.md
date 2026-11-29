@@ -71,7 +71,11 @@ the IANA time zone database, as [Testing](testing.md#time-zones) describes. A sh
 well, down to a single zone. The build stops on a zone the file does not list, a line it cannot
 read, names out of order or repeated, or a rule the device cannot follow.
 
-The time itself is set by a [command](commands.md#requests) and held until the device restarts.
+The quiet window's `config::QUIET_WINDOW_START` and `config::QUIET_WINDOW_END` are `"HH:MM"` times
+on that zone's clock. A changed window is stored like the other [settings](commands.md).
+
+The time itself is set by a [command](commands.md#requests) and held until the device restarts. A
+device without a time waters on the soil alone, and its quiet window holds nothing off.
 
 ## Status LED
 

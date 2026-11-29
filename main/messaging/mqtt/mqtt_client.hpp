@@ -93,7 +93,7 @@ private:
     static constexpr int NETWORK_TIMEOUT_MS{10 * constants::MS_PER_S};
     // esp-mqtt in/out buffer. Holds one full packet: fixed header, topic and
     // payload.
-    static constexpr int BUFFER_SIZE{2432};
+    static constexpr int BUFFER_SIZE{2600};
     // 16 bytes cover the MQTT fixed header and length fields.
     static_assert(
         Payload::BUFFER_SIZE + MAX_TOPIC_SIZE + 16 <= BUFFER_SIZE,

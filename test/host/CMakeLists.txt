@@ -139,15 +139,21 @@ target_include_directories(test_runtime_settings_store PRIVATE
 add_host_test(test_irrigation_controller test_irrigation_controller.cpp
   ${FIRMWARE_DIR}/irrigation_controller.cpp
   ${FIRMWARE_DIR}/irrigation_policy.cpp
+  ${FIRMWARE_DIR}/time/time_manager.cpp
+  fake_system_time.cpp
   ${FIRMWARE_DIR}/hardware/pump.cpp
   ${FIRMWARE_DIR}/hardware/gpio_output.cpp)
 target_include_directories(test_irrigation_controller PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/stubs/hardware)
-add_host_test(test_irrigation_policy test_irrigation_policy.cpp ${FIRMWARE_DIR}/irrigation_policy.cpp)
+add_host_test(test_irrigation_policy test_irrigation_policy.cpp
+  ${FIRMWARE_DIR}/irrigation_policy.cpp
+  ${FIRMWARE_DIR}/time/time_manager.cpp
+  fake_system_time.cpp)
 target_include_directories(test_irrigation_policy PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/stubs/hardware)
 add_host_test(test_math_utils test_math_utils.cpp ${FIRMWARE_DIR}/shared/math_utils.cpp)
 add_host_test(test_time_utils test_time_utils.cpp)
 add_host_test(test_time_zone_utils test_time_zone_utils.cpp)
 add_host_test(test_time_zones test_time_zones.cpp)
+add_host_test(test_quiet_window test_quiet_window.cpp)
 add_host_test(test_time_manager test_time_manager.cpp
   ${FIRMWARE_DIR}/time/time_manager.cpp
   fake_system_time.cpp)

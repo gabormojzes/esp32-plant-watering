@@ -38,7 +38,7 @@ typedef enum {
 } nvs_open_mode_t;
 
 // Wide enough for every key the store writes
-inline constexpr std::size_t NVS_STUB_CAPACITY{8};
+inline constexpr std::size_t NVS_STUB_CAPACITY{11};
 
 struct NvsEntryStub {
     std::int64_t wide_value{0};

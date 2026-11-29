@@ -5,6 +5,7 @@
 #include "irrigation_state.hpp"
 #include "runtime_settings.hpp"
 #include "sensor_snapshot.hpp"
+#include "time/time_manager.hpp"
 
 class IrrigationPolicy {
 public:
@@ -12,7 +13,11 @@ public:
         std::int64_t max_reading_age_us;
     };
 
-    IrrigationPolicy(const RuntimeSettings& runtime_settings, const Config& config);
+    IrrigationPolicy(
+        const RuntimeSettings& runtime_settings,
+        const TimeManager& time_manager,
+        const Config& config
+    );
 
     bool should_start(const SensorSnapshot& sensor_snapshot, std::int64_t now_us) const;
     bool should_stop(
@@ -23,6 +28,7 @@ public:
     bool should_stop_manual_run(const IrrigationState& irrigation_state) const;
 
 private:
+    bool in_quiet_window() const;
     bool permits_start(const SensorSnapshot& sensor_snapshot, std::int64_t now_us) const;
     bool tripped(
         const SensorSnapshot& sensor_snapshot,
@@ -39,5 +45,6 @@ private:
     bool stale(const SensorSnapshot& sensor_snapshot, std::int64_t now_us) const;
 
     const RuntimeSettings& runtime_settings_;
+    const TimeManager& time_manager_;
     Config config_{};
 };

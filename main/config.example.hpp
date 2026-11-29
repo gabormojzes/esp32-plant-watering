@@ -109,6 +109,10 @@ inline constexpr std::int64_t IRRIGATION_WAIT_TIME_S{3600};
 // No automatic run may start until this long after boot, at most the longest wait.
 // A device stuck in a reset loop then waters at most this often, not once per boot.
 inline constexpr std::int64_t IRRIGATION_BOOT_LOCKOUT_S{60};
+// Daily hours without automatic irrigation, "HH:MM" local time, start and end different
+inline constexpr bool QUIET_WINDOW_ENABLED{false};
+inline constexpr char QUIET_WINDOW_START[]{"22:00"};
+inline constexpr char QUIET_WINDOW_END[]{"06:00"};
 
 // Addressable RGB LED (WS2812), onboard or wired to a free pin
 inline constexpr bool LED_ENABLED{true};

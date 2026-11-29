@@ -50,12 +50,17 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
         .irrigation_run_length_us = 5 * US_PER_S,
         .irrigation_wait_time_us = 60 * US_PER_S,
         .automatic_irrigation = true,
+        .quiet_window = {.enabled = false, .start_s = 79200, .end_s = 21600},
     }};
     GpioOutput gpio_output{GpioOutput::Config{.pin = GPIO_NUM_22}};
     Pump pump{gpio_output};
     pump.init();
+    fake_system_time::now_us = 0;
+    TimeManager time_manager{{.zone = "UTC", .rule = {}}};
     const IrrigationPolicy irrigation_policy{
-        runtime_settings, IrrigationPolicy::Config{.max_reading_age_us = 60 * US_PER_S}
+        runtime_settings,
+        time_manager,
+        IrrigationPolicy::Config{.max_reading_age_us = 60 * US_PER_S}
     };
     IrrigationController irrigation_controller{
         pump,
@@ -63,8 +68,6 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
         runtime_settings,
         IrrigationController::Config{.boot_lockout_us = 0}
     };
-    fake_system_time::now_us = 0;
-    TimeManager time_manager{{.zone = "UTC", .rule = {}}};
     CommandHandler handler{runtime_settings, irrigation_controller, time_manager};
     std::ignore = handler.handle(*command, 0);
 
@@ -74,7 +77,8 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
         ) &&
         settings_rules::is_valid_sensor_calibration(runtime_settings.sensor_calibration()) &&
         settings_rules::is_valid_irrigation_run_length(runtime_settings.irrigation_run_length()) &&
-        settings_rules::is_valid_irrigation_wait_time(runtime_settings.irrigation_wait_time())
+        settings_rules::is_valid_irrigation_wait_time(runtime_settings.irrigation_wait_time()) &&
+        settings_rules::is_valid_quiet_window(runtime_settings.quiet_window())
     };
     const std::optional<std::int64_t> local_time_s{time_manager.info().local_s};
     const bool time_in_span{

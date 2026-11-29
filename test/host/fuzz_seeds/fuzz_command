@@ -1,1 +1,1 @@
-{"sensor":{"calibration":{"adcMin":1000,"adcMax":3000}},"irrigation":{"moistureTarget":50,"moistureDeadband":5,"automatic":false,"runLength":5,"waitTime":60},"pump":{"run":true,"stop":false},"device":{"time":{"local":1795000000}}}
+{"sensor":{"calibration":{"adcMin":1000,"adcMax":3000}},"irrigation":{"moistureTarget":50,"moistureDeadband":5,"automatic":false,"runLength":5,"waitTime":60,"quietWindow":{"enabled":true,"start":"22:00","end":"06:00"}},"pump":{"run":true,"stop":false},"device":{"time":{"local":1795000000}}}

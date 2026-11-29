@@ -14,6 +14,9 @@ transport ([MQTT](mqtt.md), [HTTP API](http-api.md)).
 | `irrigation.automatic` | boolean | `true` or `false` | Water whenever the soil calls for it. `false` starts no automatic run and stops one in progress |
 | `irrigation.runLength` | integer | `1` to `300` (5 min) | Run length, seconds |
 | `irrigation.waitTime` | integer | `0` to `86400` (1 day) | Wait between runs, seconds |
+| `irrigation.quietWindow.enabled` | boolean | `true` or `false` | Hold automatic irrigation off inside the window every day. `true` starts no automatic run inside it and stops one in progress |
+| `irrigation.quietWindow.start` | string | `"HH:MM"`, `00:00` to `23:59` | Where the window starts, on the local clock |
+| `irrigation.quietWindow.end` | string | `"HH:MM"`, `00:00` to `23:59`, not `start` | Where the window ends, on the local clock |
 
 ```json
 {
@@ -28,7 +31,12 @@ transport ([MQTT](mqtt.md), [HTTP API](http-api.md)).
     "moistureDeadband": 0.5,
     "automatic": true,
     "runLength": 60,
-    "waitTime": 3600
+    "waitTime": 3600,
+    "quietWindow": {
+      "enabled": true,
+      "start": "22:00",
+      "end": "06:00"
+    }
   }
 }
 ```
@@ -69,7 +77,8 @@ apply first: `{"irrigation":{"runLength":30},"pump":{"run":true}}` waters for 30
 clock skips when it moves forward is refused. One it passes twice when it moves back takes the
 earlier instant.
 
-The time is held only until the device restarts.
+The time is held only until the device restarts. Until it is set, `irrigation.quietWindow` holds
+nothing off.
 
 ## Validation
 
@@ -79,7 +88,8 @@ A field the payload does not carry keeps the value in use. A field of the wrong 
 `"runLength":"60"`, fails like a value out of range.
 
 These groups have a meaning only together and are sent whole: `moistureTarget` with
-`moistureDeadband`, and `adcMin` with `adcMax`. A payload carrying only part of a group is refused.
+`moistureDeadband`, `adcMin` with `adcMax`, and the quiet window's `start` with its `end`. A payload
+carrying only part of a group is refused.
 
 The percent fields run on tenths. A finer value is rounded to the nearest tenth, and that tenth is
 set: `55.55` sets `55.6` rather than being refused. Rounding moves a value by at most `0.05` and
@@ -95,6 +105,9 @@ dry. `adcMin` must be below `adcMax`.
 
 A raw reading above `adcMax` reads as a disconnected sensor: it raises `ESEN03` and stops
 automatic irrigation, as long as `adcMax` stays below what the sensor reads unplugged.
+
+The quiet window's `start` and `end` are `"HH:MM"` times that differ, with `enabled` on or off.
+`enabled` sent alone keeps the window's hours in use. The window ignores a manual run.
 
 ## Persistence
 

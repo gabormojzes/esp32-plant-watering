@@ -6,8 +6,10 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <string_view>
 
 #include "shared/constants.hpp"
+#include "shared/string_utils.hpp"
 
 namespace time_utils {
 
@@ -43,6 +45,44 @@ constexpr std::int64_t to_days_floor(std::int64_t seconds) {
 constexpr std::int64_t time_of_day(std::int64_t seconds) {
     const std::int64_t remainder{seconds % constants::S_PER_DAY};
     return (remainder < 0) ? (remainder + constants::S_PER_DAY) : remainder;
+}
+
+// Reads "HH:MM", 00:00 to 23:59, as seconds since midnight. Nullopt for any
+// other text.
+constexpr std::optional<std::int64_t> parse_time_of_day(std::string_view text) {
+    if (text.size() != 5 || text[2] != ':') {
+        return std::nullopt;
+    }
+    for (const std::size_t digit : {0U, 1U, 3U, 4U}) {
+        if (!string_utils::is_ascii_digit(text[digit])) {
+            return std::nullopt;
+        }
+    }
+    const std::int64_t hours{((text[0] - '0') * 10) + (text[1] - '0')};
+    const std::int64_t minutes{((text[3] - '0') * 10) + (text[4] - '0')};
+    if (hours > 23 || minutes > 59) {
+        return std::nullopt;
+    }
+    return (hours * constants::S_PER_HOUR) + (minutes * constants::S_PER_MIN);
+}
+
+constexpr bool is_whole_minute_of_day(std::int64_t time_of_day_s) {
+    return time_of_day_s >= 0 && time_of_day_s < constants::S_PER_DAY &&
+           time_of_day_s % constants::S_PER_MIN == 0;
+}
+
+// "HH:MM" and its terminator
+using TimeOfDayText = std::array<char, 6>;
+
+// Writes the time of day `seconds` falls on as "HH:MM", dropping the seconds
+constexpr TimeOfDayText format_time_of_day(std::int64_t seconds) {
+    const std::int64_t of_day{time_of_day(seconds)};
+    const std::int64_t hours{of_day / constants::S_PER_HOUR};
+    const std::int64_t minutes{(of_day % constants::S_PER_HOUR) / constants::S_PER_MIN};
+    const auto digit{[](std::int64_t value) { return static_cast<char>('0' + value); }};
+    return {
+        digit(hours / 10), digit(hours % 10), ':', digit(minutes / 10), digit(minutes % 10), '\0'
+    };
 }
 
 // A date in the proleptic Gregorian calendar. Days are counted from 1970-01-01,

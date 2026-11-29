@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <optional>
 #include <span>
+#include <string_view>
 #include <utility>
 
 #include "shared/json_utils.hpp"
@@ -55,6 +56,22 @@ std::optional<bool> bool_field(const cJSON* object, const char* key, bool& wrong
         return std::nullopt;
     }
     return cJSON_IsTrue(item) != 0;
+}
+
+// The document owns the text, which the copy outlives.
+std::optional<time_utils::TimeOfDayText> time_of_day_field(
+    const cJSON* object, const char* key, bool& wrong_type
+) {
+    const cJSON* item{typed_field(object, key, cJSON_IsString, wrong_type)};
+    if (item == nullptr) {
+        return std::nullopt;
+    }
+    const std::string_view text{item->valuestring};
+    time_utils::TimeOfDayText copy{};
+    if (text.size() == copy.size() - 1) {
+        std::ranges::copy(text, copy.begin());
+    }
+    return copy;
 }
 
 const char* json_bool(bool value) {
@@ -324,7 +341,13 @@ bool json_codec::encode_telemetry(const Telemetry& telemetry, Payload& payload) 
         "\"automatic\":%s,"
         "\"runLength\":%lld,"
         "\"waitTime\":%lld,"
-        "\"remainingWaitTime\":%lld"
+        "\"remainingWaitTime\":%lld,"
+        "\"quietWindow\":{"
+        "\"enabled\":%s,"
+        "\"start\":\"%s\","
+        "\"end\":\"%s\","
+        "\"active\":%s"
+        "}"
         "},"
         "\"faults\":[",
         static_cast<unsigned>(telemetry.sensor.calibration.adc_min),
@@ -345,7 +368,11 @@ bool json_codec::encode_telemetry(const Telemetry& telemetry, Payload& payload) 
         json_bool(telemetry.irrigation.automatic),
         static_cast<long long>(telemetry.irrigation.run_length_s),
         static_cast<long long>(telemetry.irrigation.wait_time_s),
-        static_cast<long long>(telemetry.irrigation.remaining_wait_time_s)
+        static_cast<long long>(telemetry.irrigation.remaining_wait_time_s),
+        json_bool(telemetry.irrigation.quiet_window.enabled),
+        telemetry.irrigation.quiet_window.start.data(),
+        telemetry.irrigation.quiet_window.end.data(),
+        json_bool(telemetry.irrigation.quiet_window.active)
     );
 
     for (std::size_t i{0}; i < telemetry.fault_count; ++i) {
@@ -382,6 +409,7 @@ std::optional<Command> json_codec::decode_command(const Payload& payload) {
     const cJSON* sensor{object_field(doc, "sensor", wrong_type)};
     const cJSON* calibration{object_field(sensor, "calibration", wrong_type)};
     const cJSON* irrigation{object_field(doc, "irrigation", wrong_type)};
+    const cJSON* quiet_window{object_field(irrigation, "quietWindow", wrong_type)};
     const cJSON* pump{object_field(doc, "pump", wrong_type)};
     const cJSON* device{object_field(doc, "device", wrong_type)};
     const cJSON* time{object_field(device, "time", wrong_type)};
@@ -402,6 +430,12 @@ std::optional<Command> json_codec::decode_command(const Payload& payload) {
                 .automatic = bool_field(irrigation, "automatic", wrong_type),
                 .run_length_s = number_field(irrigation, "runLength", wrong_type),
                 .wait_time_s = number_field(irrigation, "waitTime", wrong_type),
+                .quiet_window =
+                    {
+                        .enabled = bool_field(quiet_window, "enabled", wrong_type),
+                        .start = time_of_day_field(quiet_window, "start", wrong_type),
+                        .end = time_of_day_field(quiet_window, "end", wrong_type),
+                    },
             },
         .pump =
             {
