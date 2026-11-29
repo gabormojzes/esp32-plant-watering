@@ -25,8 +25,8 @@
 
 using constants::US_PER_S;
 
-// Decodes whatever a transport could deliver and applies what decodes. The
-// settings must stay within their bounds whatever arrives.
+// Decodes whatever a transport could deliver and applies what passes the
+// checks. The settings must stay within their bounds whatever arrives.
 // libFuzzer calls the entry point by this name.
 // NOLINTNEXTLINE(readability-identifier-naming)
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {

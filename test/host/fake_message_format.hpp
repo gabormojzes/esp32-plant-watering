@@ -11,7 +11,7 @@
 #include "messaging/telemetry.hpp"
 
 // A format small enough to read at a glance. A frame is its uptime in decimal,
-// and a command is a whole number that becomes the sensor target. Anything else
+// and a command is a whole number that becomes the moisture target. Anything else
 // is not a document in it.
 struct FakeMessageFormat : MessageFormat {
     static constexpr char MEDIA_TYPE[]{"application/x-fake"};

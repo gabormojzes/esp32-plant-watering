@@ -99,11 +99,13 @@ Command pump_request_command(std::optional<bool> run, std::optional<bool> stop) 
     return {
         .sensor = {.calibration = NO_CALIBRATION},
         .irrigation =
-            {.moisture_target = std::nullopt,
-             .moisture_deadband = std::nullopt,
-             .automatic = std::nullopt,
-             .run_length_s = std::nullopt,
-             .wait_time_s = std::nullopt},
+            {
+                .moisture_target = std::nullopt,
+                .moisture_deadband = std::nullopt,
+                .automatic = std::nullopt,
+                .run_length_s = std::nullopt,
+                .wait_time_s = std::nullopt,
+            },
         .pump = {.run = run, .stop = stop},
     };
 }

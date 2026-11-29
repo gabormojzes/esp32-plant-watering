@@ -3,6 +3,8 @@
 #include <esp_log.h>
 
 #include <algorithm>
+#include <cstdint>
+#include <optional>
 
 namespace {
 
