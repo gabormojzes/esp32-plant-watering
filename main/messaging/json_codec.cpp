@@ -19,24 +19,39 @@ namespace {
 
 constexpr char TAG[]{"JSON_CODEC"};
 
-// Nullptr unless the field is an object. Lookups on nullptr find nothing, which
-// covers a missing group.
-const cJSON* object_field(const cJSON* object, const char* key) {
+// Nullptr for a field the payload does not carry. One of another type than
+// `is_type` names sets `wrong_type`, which leaves the payload no command. Lookups
+// on nullptr find nothing, which covers a missing group.
+const cJSON* typed_field(
+    const cJSON* object, const char* key, cJSON_bool (*is_type)(const cJSON* item), bool& wrong_type
+) {
     const cJSON* item{cJSON_GetObjectItemCaseSensitive(object, key)};
-    return (cJSON_IsObject(item) != 0) ? item : nullptr;
+    if (item == nullptr) {
+        return nullptr;
+    }
+    if (is_type(item) == 0) {
+        ESP_LOGW(TAG, "\"%s\" has the wrong type", key);
+        wrong_type = true;
+        return nullptr;
+    }
+    return item;
 }
 
-std::optional<double> number_field(const cJSON* object, const char* key) {
-    const cJSON* item{cJSON_GetObjectItemCaseSensitive(object, key)};
-    if (cJSON_IsNumber(item) == 0) {
+const cJSON* object_field(const cJSON* object, const char* key, bool& wrong_type) {
+    return typed_field(object, key, cJSON_IsObject, wrong_type);
+}
+
+std::optional<double> number_field(const cJSON* object, const char* key, bool& wrong_type) {
+    const cJSON* item{typed_field(object, key, cJSON_IsNumber, wrong_type)};
+    if (item == nullptr) {
         return std::nullopt;
     }
     return item->valuedouble;
 }
 
-std::optional<bool> bool_field(const cJSON* object, const char* key) {
-    const cJSON* item{cJSON_GetObjectItemCaseSensitive(object, key)};
-    if (cJSON_IsBool(item) == 0) {
+std::optional<bool> bool_field(const cJSON* object, const char* key, bool& wrong_type) {
+    const cJSON* item{typed_field(object, key, cJSON_IsBool, wrong_type)};
+    if (item == nullptr) {
         return std::nullopt;
     }
     return cJSON_IsTrue(item) != 0;
@@ -351,34 +366,38 @@ std::optional<Command> json_codec::decode_command(const Payload& payload) {
         return std::nullopt;
     }
 
-    const cJSON* sensor{object_field(doc, "sensor")};
-    const cJSON* calibration{object_field(sensor, "calibration")};
-    const cJSON* irrigation{object_field(doc, "irrigation")};
-    const cJSON* pump{object_field(doc, "pump")};
+    bool wrong_type{false};
+    const cJSON* sensor{object_field(doc, "sensor", wrong_type)};
+    const cJSON* calibration{object_field(sensor, "calibration", wrong_type)};
+    const cJSON* irrigation{object_field(doc, "irrigation", wrong_type)};
+    const cJSON* pump{object_field(doc, "pump", wrong_type)};
 
     const Command command{
         .sensor =
             {
                 .calibration =
                     {
-                        .adc_min = number_field(calibration, "adcMin"),
-                        .adc_max = number_field(calibration, "adcMax"),
+                        .adc_min = number_field(calibration, "adcMin", wrong_type),
+                        .adc_max = number_field(calibration, "adcMax", wrong_type),
                     },
             },
         .irrigation =
             {
-                .moisture_target = number_field(irrigation, "moistureTarget"),
-                .moisture_deadband = number_field(irrigation, "moistureDeadband"),
-                .automatic = bool_field(irrigation, "automatic"),
-                .run_length_s = number_field(irrigation, "runLength"),
-                .wait_time_s = number_field(irrigation, "waitTime"),
+                .moisture_target = number_field(irrigation, "moistureTarget", wrong_type),
+                .moisture_deadband = number_field(irrigation, "moistureDeadband", wrong_type),
+                .automatic = bool_field(irrigation, "automatic", wrong_type),
+                .run_length_s = number_field(irrigation, "runLength", wrong_type),
+                .wait_time_s = number_field(irrigation, "waitTime", wrong_type),
             },
         .pump = {
-            .run = bool_field(pump, "run"),
-            .stop = bool_field(pump, "stop"),
+            .run = bool_field(pump, "run", wrong_type),
+            .stop = bool_field(pump, "stop", wrong_type),
         },
     };
 
     cJSON_Delete(doc);
+    if (wrong_type) {
+        return std::nullopt;
+    }
     return command;
 }

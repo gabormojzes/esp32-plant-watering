@@ -436,23 +436,23 @@ TEST_CASE("fields outside their group are ignored") {
     CHECK_FALSE(command->irrigation.run_length_s);
 }
 
-TEST_CASE("a group carried as a non-object is ignored") {
-    const std::optional<Command> command{
-        json_codec::decode_command(make_payload(R"({"irrigation":55.5,"pump":[7]})"))
-    };
-    REQUIRE(command);
-    CHECK_FALSE(command->irrigation.moisture_target);
-    CHECK_FALSE(command->irrigation.run_length_s);
+TEST_CASE("a group carried as a non-object yields nullopt") {
+    for (const std::string_view json :
+         {R"({"irrigation":55.5})", R"({"sensor":[7]})", R"({"pump":null})"}) {
+        CAPTURE(json);
+        CHECK_FALSE(json_codec::decode_command(make_payload(json)));
+    }
 }
 
-TEST_CASE("non-number fields are ignored") {
-    const std::optional<Command> command{json_codec::decode_command(
-        make_payload(R"({"irrigation":{"moistureTarget":"high","runLength":true,"waitTime":[60]}})")
-    )};
-    REQUIRE(command);
-    CHECK_FALSE(command->irrigation.moisture_target);
-    CHECK_FALSE(command->irrigation.run_length_s);
-    CHECK_FALSE(command->irrigation.wait_time_s);
+TEST_CASE("a non-number field yields nullopt, whatever else the payload carries") {
+    for (const std::string_view json :
+         {R"({"irrigation":{"moistureTarget":"high","moistureDeadband":1}})",
+          R"({"irrigation":{"runLength":true,"waitTime":60}})",
+          R"({"irrigation":{"waitTime":[60]}})",
+          R"({"sensor":{"calibration":{"adcMin":null,"adcMax":2900}}})"}) {
+        CAPTURE(json);
+        CHECK_FALSE(json_codec::decode_command(make_payload(json)));
+    }
 }
 
 TEST_CASE("decode_command takes out automatic as sent") {
@@ -468,14 +468,13 @@ TEST_CASE("decode_command takes out automatic as sent") {
     CHECK(on->irrigation.automatic == true);
 }
 
-TEST_CASE("a non-boolean automatic is ignored") {
+TEST_CASE("a non-boolean automatic yields nullopt") {
     for (const std::string_view json :
          {R"({"irrigation":{"automatic":0}})",
           R"({"irrigation":{"automatic":"false"}})",
           R"({"irrigation":{"automatic":null}})"}) {
-        const std::optional<Command> command{json_codec::decode_command(make_payload(json))};
-        REQUIRE(command);
-        CHECK_FALSE(command->irrigation.automatic);
+        CAPTURE(json);
+        CHECK_FALSE(json_codec::decode_command(make_payload(json)));
     }
 }
 
@@ -488,16 +487,23 @@ TEST_CASE("decode_command takes out run and stop as sent") {
     CHECK(command->pump.stop == false);
 }
 
-TEST_CASE("a non-boolean run or stop is ignored") {
+TEST_CASE("a non-boolean run or stop yields nullopt") {
     for (const std::string_view json :
-         {R"({"pump":{"run":1,"stop":1}})",
-          R"({"pump":{"run":"true","stop":"true"}})",
-          R"({"pump":{"run":null,"stop":null}})"}) {
-        const std::optional<Command> command{json_codec::decode_command(make_payload(json))};
-        REQUIRE(command);
-        CHECK_FALSE(command->pump.run);
-        CHECK_FALSE(command->pump.stop);
+         {R"({"pump":{"run":1}})",
+          R"({"pump":{"stop":"true"}})",
+          R"({"pump":{"run":true,"stop":null}})"}) {
+        CAPTURE(json);
+        CHECK_FALSE(json_codec::decode_command(make_payload(json)));
     }
+}
+
+TEST_CASE("unknown fields are ignored beside the known ones") {
+    const std::optional<Command> command{json_codec::decode_command(
+        make_payload(R"({"irrigation":{"runLenght":"7","waitTime":60},"extra":[1]})")
+    )};
+    REQUIRE(command);
+    CHECK(command->irrigation.wait_time_s == 60);
+    CHECK_FALSE(command->irrigation.run_length_s);
 }
 
 TEST_CASE("a payload that is not valid JSON yields nullopt") {

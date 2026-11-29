@@ -15,7 +15,7 @@ public:
     // Returns false when the frame cannot be written in this format or does not
     // fit.
     [[nodiscard]] virtual bool encode(const Telemetry& telemetry, Payload& payload) const = 0;
-    // Returns nullopt when the payload is not a valid document in this format.
-    // Values are returned as sent.
+    // Returns nullopt when the payload is not a command in this format, a known
+    // field of the wrong type included. Values are returned as sent.
     virtual std::optional<Command> decode(const Payload& payload) const = 0;
 };

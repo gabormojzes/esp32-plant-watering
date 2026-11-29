@@ -6,6 +6,7 @@
 #include <optional>
 
 #include "hardware/adc_range.hpp"
+#include "pump_request.hpp"
 #include "settings_rules.hpp"
 #include "shared/math_utils.hpp"
 #include "shared/time_utils.hpp"
@@ -37,135 +38,88 @@ std::optional<std::uint16_t> settable_count(double value) {
     return count;
 }
 
-}  // namespace
-
-CommandHandler::CommandHandler(
-    RuntimeSettings& runtime_settings, IrrigationController& irrigation_controller
-)
-    : runtime_settings_{runtime_settings}, irrigation_controller_{irrigation_controller} {}
-
-bool CommandHandler::handle(const Command& command, std::int64_t now_us) {
-    const RuntimeSettings::Config before{runtime_settings_.config()};
-    apply_moisture_band(command.irrigation);
-    apply_sensor_calibration(command.sensor.calibration);
-    apply_irrigation_run_length(command.irrigation.run_length_s);
-    apply_irrigation_wait_time(command.irrigation.wait_time_s);
-    apply_automatic_irrigation(command.irrigation.automatic);
-
-    // The settings apply first, which gives a run in the same command its new run length
-    if (const std::optional<PumpRequest> request{pump_request(command)}) {
-        irrigation_controller_.request(*request, now_us);
+bool whole_or_absent(bool has_first, bool has_second, const char* first, const char* second) {
+    if (has_first != has_second) {
+        ESP_LOGW(TAG, "%s and %s must be sent together", first, second);
+        return false;
     }
-    return runtime_settings_.config() != before;
+    return true;
 }
 
-std::optional<PumpRequest> CommandHandler::pump_request(const Command& command) {
-    if (command.pump.stop.value_or(false)) {
-        ESP_LOGI(TAG, "pump.stop requested");
-        return PumpRequest::Stop;
+bool apply_moisture_band(const Command::Irrigation& irrigation, RuntimeSettings& runtime_settings) {
+    if (!whole_or_absent(
+            irrigation.moisture_target.has_value(),
+            irrigation.moisture_deadband.has_value(),
+            "irrigation.moistureTarget",
+            "irrigation.moistureDeadband"
+        )) {
+        return false;
     }
-    if (command.pump.run.value_or(false)) {
-        ESP_LOGI(TAG, "pump.run requested");
-        return PumpRequest::Run;
-    }
-    return std::nullopt;
-}
-
-// Target and deadband are judged as one band, and an invalid value drops both. A
-// command carrying only one fills the other from the setting in use.
-void CommandHandler::apply_moisture_band(const Command::Irrigation& irrigation) {
-    if (!irrigation.moisture_target && !irrigation.moisture_deadband) {
-        return;
+    if (!irrigation.moisture_target || !irrigation.moisture_deadband) {
+        return true;
     }
 
-    std::optional<float> target{};
-    if (irrigation.moisture_target) {
-        target = settable_percent(*irrigation.moisture_target);
-        if (!target) {
-            return;
-        }
+    const std::optional<float> target{settable_percent(*irrigation.moisture_target)};
+    const std::optional<float> deadband{settable_percent(*irrigation.moisture_deadband)};
+    if (!target || !deadband) {
+        return false;
     }
-    std::optional<float> deadband{};
-    if (irrigation.moisture_deadband) {
-        deadband = settable_percent(*irrigation.moisture_deadband);
-        if (!deadband) {
-            return;
-        }
-    }
-
-    const float moisture_target{target.value_or(runtime_settings_.moisture_target())};
-    const float moisture_deadband{deadband.value_or(runtime_settings_.moisture_deadband())};
-    if (!runtime_settings_.set_moisture_band(moisture_target, moisture_deadband)) {
+    if (!runtime_settings.set_moisture_band(*target, *deadband)) {
         ESP_LOGW(
             TAG,
             "irrigation.moistureDeadband must be at least %g, and irrigation.moistureTarget +/- "
-            "moistureDeadband within 0..100",
+            "deadband within 0..100",
             settings_rules::MIN_MOISTURE_DEADBAND
         );
-        return;
+        return false;
     }
-    ESP_LOGI(
-        TAG,
-        "irrigation.moistureTarget -> %.2f, irrigation.moistureDeadband -> %.2f",
-        moisture_target,
-        moisture_deadband
-    );
+    return true;
 }
 
-// The two ends are judged as one pair, and an invalid value drops both. A command
-// carrying only one fills the other from the setting in use.
-void CommandHandler::apply_sensor_calibration(const Command::Sensor::Calibration& calibration) {
-    if (!calibration.adc_min && !calibration.adc_max) {
-        return;
+bool apply_sensor_calibration(
+    const Command::Sensor::Calibration& calibration, RuntimeSettings& runtime_settings
+) {
+    if (!whole_or_absent(
+            calibration.adc_min.has_value(),
+            calibration.adc_max.has_value(),
+            "sensor.calibration.adcMin",
+            "sensor.calibration.adcMax"
+        )) {
+        return false;
+    }
+    if (!calibration.adc_min || !calibration.adc_max) {
+        return true;
     }
 
-    std::optional<std::uint16_t> adc_min{};
-    if (calibration.adc_min) {
-        adc_min = settable_count(*calibration.adc_min);
-        if (!adc_min) {
-            return;
-        }
+    const std::optional<std::uint16_t> adc_min{settable_count(*calibration.adc_min)};
+    const std::optional<std::uint16_t> adc_max{settable_count(*calibration.adc_max)};
+    if (!adc_min || !adc_max) {
+        return false;
     }
-    std::optional<std::uint16_t> adc_max{};
-    if (calibration.adc_max) {
-        adc_max = settable_count(*calibration.adc_max);
-        if (!adc_max) {
-            return;
-        }
-    }
-
-    const SensorCalibration in_use{runtime_settings_.sensor_calibration()};
-    const SensorCalibration sensor_calibration{
-        .adc_min = adc_min.value_or(in_use.adc_min),
-        .adc_max = adc_max.value_or(in_use.adc_max),
-    };
-    if (!runtime_settings_.set_sensor_calibration(sensor_calibration)) {
+    if (!runtime_settings.set_sensor_calibration({.adc_min = *adc_min, .adc_max = *adc_max})) {
         ESP_LOGW(
             TAG,
             "sensor.calibration.adcMin must be below adcMax, and adcMax at most %u",
             static_cast<unsigned>(adc_range::MAX_RAW)
         );
-        return;
+        return false;
     }
-    ESP_LOGI(
-        TAG,
-        "sensor.calibration.adcMin -> %u, sensor.calibration.adcMax -> %u",
-        static_cast<unsigned>(sensor_calibration.adc_min),
-        static_cast<unsigned>(sensor_calibration.adc_max)
-    );
+    return true;
 }
 
-// Whole seconds only. A fractional value is ignored rather than truncated into a
+// Whole seconds only. A fractional value is refused rather than truncated into a
 // setting nobody sent.
-void CommandHandler::apply_irrigation_run_length(std::optional<double> irrigation_run_length_s) {
+bool apply_irrigation_run_length(
+    std::optional<double> irrigation_run_length_s, RuntimeSettings& runtime_settings
+) {
     if (!irrigation_run_length_s) {
-        return;
+        return true;
     }
     const std::optional<std::int64_t> irrigation_run_length_us{
         time_utils::whole_seconds_to_us(*irrigation_run_length_s)
     };
     if (!irrigation_run_length_us ||
-        !runtime_settings_.set_irrigation_run_length(*irrigation_run_length_us)) {
+        !runtime_settings.set_irrigation_run_length(*irrigation_run_length_us)) {
         // Quoted in whole seconds. Rounding the lower bound up and the upper down
         // gives exactly the whole-second values the setter accepts.
         ESP_LOGW(
@@ -178,24 +132,22 @@ void CommandHandler::apply_irrigation_run_length(std::optional<double> irrigatio
                 time_utils::to_seconds_floor(settings_rules::MAX_IRRIGATION_RUN_LENGTH_US)
             )
         );
-        return;
+        return false;
     }
-    ESP_LOGI(
-        TAG,
-        "irrigation.runLength -> %lld s",
-        static_cast<long long>(time_utils::to_seconds_floor(*irrigation_run_length_us))
-    );
+    return true;
 }
 
-void CommandHandler::apply_irrigation_wait_time(std::optional<double> irrigation_wait_time_s) {
+bool apply_irrigation_wait_time(
+    std::optional<double> irrigation_wait_time_s, RuntimeSettings& runtime_settings
+) {
     if (!irrigation_wait_time_s) {
-        return;
+        return true;
     }
     const std::optional<std::int64_t> irrigation_wait_time_us{
         time_utils::whole_seconds_to_us(*irrigation_wait_time_s)
     };
     if (!irrigation_wait_time_us ||
-        !runtime_settings_.set_irrigation_wait_time(*irrigation_wait_time_us)) {
+        !runtime_settings.set_irrigation_wait_time(*irrigation_wait_time_us)) {
         // Quoted in whole seconds. Rounding the lower bound up and the upper down
         // gives exactly the whole-second values the setter accepts.
         ESP_LOGW(
@@ -208,19 +160,73 @@ void CommandHandler::apply_irrigation_wait_time(std::optional<double> irrigation
                 time_utils::to_seconds_floor(settings_rules::MAX_IRRIGATION_WAIT_TIME_US)
             )
         );
-        return;
+        return false;
     }
-    ESP_LOGI(
-        TAG,
-        "irrigation.waitTime -> %lld s",
-        static_cast<long long>(time_utils::to_seconds_floor(*irrigation_wait_time_us))
-    );
+    return true;
 }
 
-void CommandHandler::apply_automatic_irrigation(std::optional<bool> automatic_irrigation) {
-    if (!automatic_irrigation) {
-        return;
+bool apply_automatic_irrigation(
+    std::optional<bool> automatic_irrigation, RuntimeSettings& runtime_settings
+) {
+    if (automatic_irrigation) {
+        runtime_settings.set_automatic_irrigation(*automatic_irrigation);
     }
-    runtime_settings_.set_automatic_irrigation(*automatic_irrigation);
-    ESP_LOGI(TAG, "irrigation.automatic -> %s", *automatic_irrigation ? "true" : "false");
+    return true;
+}
+
+// A stop outranks a run carried alongside it, which leaves the pump off when the
+// two disagree. A flag carried as false asks for nothing.
+std::optional<PumpRequest> pump_request(const Command::Pump& pump) {
+    if (pump.stop.value_or(false)) {
+        return PumpRequest::Stop;
+    }
+    if (pump.run.value_or(false)) {
+        return PumpRequest::Run;
+    }
+    return std::nullopt;
+}
+
+}  // namespace
+
+CommandHandler::CommandHandler(
+    RuntimeSettings& runtime_settings, IrrigationController& irrigation_controller
+)
+    : runtime_settings_{runtime_settings}, irrigation_controller_{irrigation_controller} {}
+
+bool CommandHandler::handle(const Command& command, std::int64_t now_us) {
+    RuntimeSettings candidate{runtime_settings_.config()};
+    const bool valid{
+        apply_moisture_band(command.irrigation, candidate) &&
+        apply_sensor_calibration(command.sensor.calibration, candidate) &&
+        apply_irrigation_run_length(command.irrigation.run_length_s, candidate) &&
+        apply_irrigation_wait_time(command.irrigation.wait_time_s, candidate) &&
+        apply_automatic_irrigation(command.irrigation.automatic, candidate)
+    };
+    if (!valid) {
+        return false;
+    }
+
+    const RuntimeSettings::Config settings{candidate.config()};
+    const bool changed{settings != runtime_settings_.config()};
+    if (changed) {
+        runtime_settings_ = candidate;
+        ESP_LOGI(
+            TAG,
+            "Settings -> moistureTarget %.1f, moistureDeadband %.1f, adcMin %u, adcMax %u, "
+            "runLength %lld s, waitTime %lld s, automatic %s",
+            settings.moisture_target,
+            settings.moisture_deadband,
+            static_cast<unsigned>(settings.sensor_calibration.adc_min),
+            static_cast<unsigned>(settings.sensor_calibration.adc_max),
+            static_cast<long long>(time_utils::to_seconds_floor(settings.irrigation_run_length_us)),
+            static_cast<long long>(time_utils::to_seconds_floor(settings.irrigation_wait_time_us)),
+            settings.automatic_irrigation ? "true" : "false"
+        );
+    }
+
+    // The settings apply first, which gives a run in the same command its new run length
+    if (const std::optional<PumpRequest> request{pump_request(command.pump)}) {
+        irrigation_controller_.request(*request, now_us);
+    }
+    return changed;
 }

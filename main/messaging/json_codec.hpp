@@ -14,9 +14,9 @@ namespace json_codec {
 // would need escaping or the frame does not fit.
 [[nodiscard]] bool encode_telemetry(const Telemetry& telemetry, Payload& payload);
 
-// Parses a command. Returns nullopt for invalid JSON or nesting past the depth
-// cap. Fields the payload does not carry stay unset, and carried values are
-// returned as sent.
+// Parses a command. Returns nullopt for invalid JSON, nesting past the depth cap,
+// or a known field of the wrong type. Fields the payload does not carry stay
+// unset, and unknown ones are ignored.
 std::optional<Command> decode_command(const Payload& payload);
 
 }  // namespace json_codec

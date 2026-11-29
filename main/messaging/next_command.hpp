@@ -21,7 +21,7 @@ template <typename Source>
         if (std::optional<Command> command{format.decode(payload)}) {
             return command;
         }
-        ESP_LOGW(tag, "Payload is not %s, skipped", format.media_type());
+        ESP_LOGW(tag, "Payload is not a command in %s, skipped", format.media_type());
         ESP_LOGD(tag, "Raw payload: %.*s", payload.length, payload.data.data());
     }
     return std::nullopt;

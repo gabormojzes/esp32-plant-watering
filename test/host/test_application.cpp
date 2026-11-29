@@ -90,9 +90,11 @@ Command run_length_command(double run_length_s) {
     return command;
 }
 
+// A new target, with the deadband in use as its other half
 Command target_command(double target) {
     Command command{};
     command.irrigation.moisture_target = target;
+    command.irrigation.moisture_deadband = DEADBAND;
     return command;
 }
 
@@ -280,8 +282,20 @@ TEST_CASE("a new calibration maps the count already read within the tick") {
     REQUIRE(fixture.sensor_sampler.snapshot().smoothed == doctest::Approx(50.0));
 
     Command command{};
+    command.sensor.calibration.adc_min = ADC_MIN;
     command.sensor.calibration.adc_max = 4000.0;
     fixture.messaging.queue(command);
     fixture.application.tick(START_US);
     CHECK(fixture.sensor_sampler.snapshot().smoothed == doctest::Approx(66.67).epsilon(0.001));
+}
+
+TEST_CASE("a refused command neither changes a setting nor starts the pump") {
+    Fixture fixture{};
+    Command command{run_length_command(0.5)};
+    command.pump.run = true;
+    fixture.messaging.queue(command);
+    fixture.application.tick(START_US);
+    CHECK(fixture.runtime_settings.irrigation_run_length() == RUN_LENGTH_US);
+    CHECK_FALSE(fixture.pump.is_on());
+    CHECK(nvs_stub_commits == 0);
 }
