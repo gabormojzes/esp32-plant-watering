@@ -28,7 +28,16 @@ struct Command {
         std::optional<bool> stop;
     };
 
+    struct Time {
+        std::optional<double> local_s;
+    };
+
+    struct Device {
+        Time time{};
+    };
+
     Sensor sensor{};
     Irrigation irrigation{};
     Pump pump{};
+    Device device{};
 };

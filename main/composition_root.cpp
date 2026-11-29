@@ -8,6 +8,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string_view>
 
 #include "application.hpp"
@@ -55,9 +56,12 @@
 #include "shared/math_utils.hpp"
 #include "shared/mqtt_utils.hpp"
 #include "shared/pem_utils.hpp"
+#include "shared/time_zone_utils.hpp"
 #include "storage/runtime_settings_store.hpp"
 #include "system_info.hpp"
 #include "telemetry_assembler.hpp"
+#include "time/time_manager.hpp"
+#include "time/time_zones.hpp"
 #include "web/access_gate.hpp"
 #include "web/bearer_auth.hpp"
 #include "web/null_web_host.hpp"
@@ -83,6 +87,7 @@ constexpr std::int64_t IRRIGATION_WAIT_TIME_US{
 constexpr std::int64_t IRRIGATION_BOOT_LOCKOUT_US{
     config::IRRIGATION_BOOT_LOCKOUT_S * constants::US_PER_S
 };
+constexpr std::optional<time_zones::TimeZone> LISTED_TIME_ZONE{time_zones::find(config::TIME_ZONE)};
 
 constexpr AdcReader::Config ADC_READER_CONFIG{
     .unit = config::SENSOR_ADC_UNIT,
@@ -436,6 +441,8 @@ static_assert(
     "IRRIGATION_WAIT_TIME_S is outside what a command may set"
 );
 
+static_assert(LISTED_TIME_ZONE.has_value(), "TIME_ZONE is not listed in data/time_zones.txt");
+
 static_assert(config::SENSOR_ADC_UNIT < SOC_ADC_PERIPH_NUM, "SENSOR_ADC_UNIT is not on this chip");
 static_assert(
     config::SENSOR_ADC_CHANNEL < SOC_ADC_CHANNEL_NUM(config::SENSOR_ADC_UNIT),
@@ -526,6 +533,13 @@ constexpr RuntimeSettings::Config RUNTIME_SETTINGS_CONFIG{
     .irrigation_run_length_us = IRRIGATION_RUN_LENGTH_US,
     .irrigation_wait_time_us = IRRIGATION_WAIT_TIME_US,
     .automatic_irrigation = config::AUTOMATIC_IRRIGATION,
+};
+
+// The name from config, not the list entry, which would put the whole zone list in flash
+constexpr TimeManager::Config TIME_MANAGER_CONFIG{
+    .zone = config::TIME_ZONE,
+    .rule = time_zone_utils::parse_posix_tz(LISTED_TIME_ZONE.value_or(time_zones::TimeZone{}).rule)
+                .value_or(time_zone_utils::TimeZoneRule{}),
 };
 
 constexpr RuntimeSettingsStore::Config RUNTIME_SETTINGS_STORE_CONFIG{
@@ -620,12 +634,13 @@ Application& create_application() {
 
     static PeriodicTask<SensorSampler> sensor_task{SENSOR_TASK_CONFIG, sensor_sampler};
 
+    static TimeManager time_manager{TIME_MANAGER_CONFIG};
     static const IrrigationPolicy irrigation_policy{runtime_settings, IRRIGATION_POLICY_CONFIG};
     static IrrigationController irrigation_controller{
         pump, irrigation_policy, runtime_settings, IRRIGATION_CONTROLLER_CONFIG
     };
 
-    static CommandHandler command_handler{runtime_settings, irrigation_controller};
+    static CommandHandler command_handler{runtime_settings, irrigation_controller, time_manager};
     static TelemetryAssembler telemetry_assembler{
         config::DEVICE_NAME,
         FIRMWARE_VERSION,
@@ -657,6 +672,7 @@ Application& create_application() {
             .command_handler = command_handler,
             .runtime_settings = runtime_settings,
             .runtime_settings_store = runtime_settings_store,
+            .time_manager = time_manager,
             .telemetry_assembler = telemetry_assembler,
             .fault_store = fault_store,
         },

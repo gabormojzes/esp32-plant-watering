@@ -18,6 +18,7 @@
 #include "sensor_snapshot.hpp"
 #include "shared/net_utils.hpp"
 #include "shared/time_utils.hpp"
+#include "time/time_info.hpp"
 
 class TelemetryAssembler {
 public:
@@ -54,6 +55,7 @@ public:
         const IrrigationState& irrigation_state,
         const NetworkInfo& network_info,
         const MessagingInfo& messaging_info,
+        const TimeInfo& time_info,
         std::optional<float> chip_temperature,
         const HeapInfo& heap_info,
         std::span<const FaultEntry> faults,
@@ -75,6 +77,7 @@ public:
                             .temperature = chip_temperature,
                         },
                     .heap = heap(heap_info),
+                    .time = time(time_info),
                     .network = network(network_info),
                     .messaging = messaging(messaging_info),
                 },
@@ -127,6 +130,15 @@ public:
     }
 
 private:
+    static constexpr Telemetry::Time time(const TimeInfo& time_info) {
+        return {
+            .source = time_info.source,
+            .utc_s = time_info.utc_s,
+            .local_s = time_info.local_s,
+            .zone = time_info.zone,
+        };
+    }
+
     static constexpr Telemetry::HeapUsage heap_usage(const HeapUsage& usage) {
         return {
             .total = usage.total,

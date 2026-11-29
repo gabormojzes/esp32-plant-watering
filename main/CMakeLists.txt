@@ -44,6 +44,8 @@ idf_component_register(
         "indicator/led_indicator.cpp"
         ${WIFI_SRCS}
         "network/ip_stack.cpp"
+        "time/time_manager.cpp"
+        "time/system_time.cpp"
         "shared/math_utils.cpp"
         "core_dump.cpp"
         "reset_reason.cpp"
@@ -115,6 +117,15 @@ foreach(page dashboard login)
         VERBATIM)
     target_add_binary_data(${COMPONENT_LIB} ${page_gz} BINARY)
 endforeach()
+
+# An edit to the time zone list reconfigures the build.
+set(time_zones_file ${CMAKE_CURRENT_SOURCE_DIR}/../data/time_zones.txt)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${time_zones_file})
+file(READ ${time_zones_file} time_zones_text)
+file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/time_zones_text.hpp
+    CONTENT "#pragma once\n\n#include <string_view>\n\nnamespace time_zones {\n\ninline constexpr std::string_view TEXT{R\"tzdata(@time_zones_text@)tzdata\"};\n\n}  // namespace time_zones\n"
+    @ONLY)
+target_include_directories(${COMPONENT_LIB} PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 
 # cJSON recurses once per nesting level, and its default cap of 1000 would
 # overflow the parsing task's stack. 3 covers a command group and an object

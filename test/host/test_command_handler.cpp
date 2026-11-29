@@ -5,15 +5,21 @@
 #include <initializer_list>
 #include <limits>
 #include <optional>
+#include <string_view>
 #include <tuple>
 
 #include "command_handler.hpp"
+#include "fake_system_time.hpp"
 #include "hardware/adc_range.hpp"
 #include "hardware/gpio_output.hpp"
 #include "hardware/pump.hpp"
 #include "irrigation_controller.hpp"
 #include "irrigation_policy.hpp"
 #include "shared/constants.hpp"
+#include "shared/time_utils.hpp"
+#include "shared/time_zone_utils.hpp"
+#include "time/time_info.hpp"
+#include "time/time_manager.hpp"
 
 using constants::US_PER_S;
 
@@ -33,10 +39,15 @@ constexpr double RUN_LENGTH_S{static_cast<double>(RUN_LENGTH_US) / static_cast<d
 constexpr double WAIT_TIME_S{static_cast<double>(WAIT_TIME_US) / static_cast<double>(US_PER_S)};
 constexpr std::int64_t NOW_US{0};
 
+// In UTC, where every local time in the span is one the clock has
+constexpr TimeManager::Config UTC{.zone = "UTC", .rule = {}};
+
 // The handler under test, handing pump requests to a real controller on a
-// stubbed pin
+// stubbed pin. The device time starts unset.
 struct Fixture {
-    Fixture() {
+    explicit Fixture(const TimeManager::Config& time_manager_config = UTC)
+        : time_manager{time_manager_config} {
+        fake_system_time::now_us = 0;
         gpio_stub_level = 0;
         pump.init();
     }
@@ -60,7 +71,8 @@ struct Fixture {
         runtime_settings,
         IrrigationController::Config{.boot_lockout_us = 0}
     };
-    CommandHandler handler{runtime_settings, irrigation_controller};
+    TimeManager time_manager;
+    CommandHandler handler{runtime_settings, irrigation_controller, time_manager};
 
     // Handles the command. False when it is refused or changes nothing.
     bool apply(const Command& command) {
@@ -684,4 +696,65 @@ TEST_CASE("a pump request in a refused command is refused with it") {
 TEST_CASE("pump requests change no setting") {
     Fixture fixture{};
     CHECK_FALSE(fixture.apply(pump_request_command(true, true)));
+}
+
+TEST_CASE("a command without a local time leaves the time unset") {
+    Fixture fixture{};
+    std::ignore = fixture.apply({});
+    CHECK(std::string_view{fixture.time_manager.info().source} == "none");
+}
+
+TEST_CASE("a local time in whole seconds within the span is set") {
+    for (const double local_s : {0.0, 1795000000.0, static_cast<double>(time_utils::MAX_TIME_S)}) {
+        CAPTURE(local_s);
+        Fixture fixture{};
+        Command command{};
+        command.device.time.local_s = local_s;
+        std::ignore = fixture.apply(command);
+        const TimeInfo info{fixture.time_manager.info()};
+        CHECK(std::string_view{info.source} == "manual");
+        CHECK(info.local_s == static_cast<std::int64_t>(local_s));
+    }
+}
+
+TEST_CASE("a fraction or a local time outside the span refuses the command") {
+    for (const double local_s :
+         {1795000000.5,
+          -1.0,
+          static_cast<double>(time_utils::MAX_TIME_S) + 1.0,
+          std::numeric_limits<double>::infinity(),
+          std::numeric_limits<double>::quiet_NaN()}) {
+        CAPTURE(local_s);
+        Fixture fixture{};
+        Command command{};
+        command.irrigation.run_length_s = 7;
+        command.device.time.local_s = local_s;
+        CHECK_FALSE(fixture.apply(command));
+        CHECK(fixture.runtime_settings.irrigation_run_length() == RUN_LENGTH_US);
+        CHECK(std::string_view{fixture.time_manager.info().source} == "none");
+    }
+}
+
+TEST_CASE("a local time the zone's clock skips refuses the command") {
+    Fixture fixture{{
+        .zone = "Europe/Berlin",
+        .rule = time_zone_utils::parse_posix_tz("CET-1CEST,M3.5.0,M10.5.0/3")
+                    .value_or(time_zone_utils::TimeZoneRule{}),
+    }};
+    // 02:30 on the last Sunday of March 2027, when Berlin's clock jumps from 02:00 to 03:00
+    constexpr std::int64_t skipped_s{
+        (time_utils::days_from_civil({.year = 2027, .month = 3, .day = 28}) *
+         constants::S_PER_DAY) +
+        (2 * constants::S_PER_HOUR) + (30 * constants::S_PER_MIN)
+    };
+    Command command{pump_request_command(true, std::nullopt)};
+    command.device.time.local_s = static_cast<double>(skipped_s);
+    CHECK_FALSE(fixture.apply(command));
+    CHECK(std::string_view{fixture.time_manager.info().source} == "none");
+    CHECK_FALSE(fixture.pump.is_on());
+    // An hour later the clock has it.
+    command.device.time.local_s = static_cast<double>(skipped_s + constants::S_PER_HOUR);
+    std::ignore = fixture.apply(command);
+    CHECK(fixture.time_manager.info().local_s == skipped_s + constants::S_PER_HOUR);
+    CHECK(fixture.pump.is_on());
 }

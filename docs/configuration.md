@@ -62,6 +62,17 @@ The dashboard and its login page come from a template, a folder under `main/web/
 `main/CMakeLists.txt` names the folder, and only that pair is built in. A name with no such folder
 fails the build.
 
+## Time
+
+`config::TIME_ZONE` is the device's time zone, an IANA name listed in `data/time_zones.txt`, such
+as `Etc/UTC`. The file pairs each name with the POSIX TZ rule the device follows, which
+switches between summer and winter time on its own. `scripts/time_zones.py` writes the file from
+the IANA time zone database, as [Testing](testing.md#time-zones) describes. A shorter file builds as
+well, down to a single zone. The build stops on a zone the file does not list, a line it cannot
+read, names out of order or repeated, or a rule the device cannot follow.
+
+The time itself is set by a [command](commands.md#requests) and held until the device restarts.
+
 ## Status LED
 
 `config::LED_ENABLED` drives a WS2812 status LED on `config::LED_PIN`, showing the device's state

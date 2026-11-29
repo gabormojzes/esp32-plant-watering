@@ -36,6 +36,7 @@ Application::Application(const Config& config, const Components& components)
       command_handler_{components.command_handler},
       runtime_settings_{components.runtime_settings},
       runtime_settings_store_{components.runtime_settings_store},
+      time_manager_{components.time_manager},
 
       telemetry_assembler_{components.telemetry_assembler},
       fault_store_{components.fault_store},
@@ -139,6 +140,7 @@ void Application::send_telemetry(const SensorSnapshot& sensor_snapshot, std::int
         irrigation_controller_.state(now_us),
         network_provider_.info(),
         messaging_info,
+        time_manager_.info(),
         system_info::chip_temperature(),
         system_info::heap(),
         std::span{faults}.first(fault_count),

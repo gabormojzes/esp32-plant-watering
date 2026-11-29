@@ -1,5 +1,6 @@
 #include <doctest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -15,6 +16,8 @@
 #include "shared/constants.hpp"
 #include "shared/net_utils.hpp"
 #include "telemetry_assembler.hpp"
+#include "time/time_info.hpp"
+#include "time/time_zones.hpp"
 
 // The frame as it goes on the wire, byte for byte, from the snapshots the
 // application hands over. docs/telemetry.md describes its fields.
@@ -66,6 +69,7 @@ TEST_CASE("a running device's frame carries every field in wire units") {
                  .access_point = std::nullopt,
              }},
         {.mqtt = MqttInfo{.connected = true, .reconnects = 4}},
+        {.source = "manual", .utc_s = 1794956400, .local_s = 1794960000, .zone = "Europe/Berlin"},
         41.7f,
         {.internal =
              {.total = 362396,
@@ -85,6 +89,7 @@ TEST_CASE("a running device's frame carries every field in wire units") {
         R"({"sequence":1,"device":{"name":"test-device","uptime":90,"resetReason":"panic","coreDump":true,"firmware":{"version":"1.0.0","build":"b6c3172ee"},)"
         R"("chip":{"model":"esp32c6","revision":"v0.1","temperature":41.7},)"
         R"("heap":{"internal":{"total":362396,"free":237968,"minFree":225232,"largestFreeBlock":217088,"freeBlocks":9},"psram":null},)"
+        R"("time":{"source":"manual","utc":1794956400,"local":1794960000,"zone":"Europe/Berlin"},)"
         R"("network":{"wifi":{"mode":"sta","channel":6,"station":{"mac":"00:00:5e:00:53:af",)"
         R"("bssid":"00:00:5e:00:53:01","rssi":-67,"reconnects":2,"ipv4":"192.168.1.5"}}},)"
         R"("messaging":{"mqtt":{"connected":true,"reconnects":4}}},)"
@@ -122,6 +127,7 @@ TEST_CASE("a broken device's frame carries its faults and rounds part seconds") 
          .total_run_time_us = 3999 * US_PER_MS},
         {},
         {},
+        {.source = "none", .utc_s = std::nullopt, .local_s = std::nullopt, .zone = "Etc/UTC"},
         std::nullopt,
         {},
         faults,
@@ -135,6 +141,7 @@ TEST_CASE("a broken device's frame carries its faults and rounds part seconds") 
         R"({"sequence":1,"device":{"name":"d","uptime":1,"resetReason":"brownout","coreDump":false,"firmware":{"version":"2","build":"0123abcde"},)"
         R"("chip":{"model":"esp32","revision":"v3.1","temperature":null},)"
         R"("heap":{"internal":{"total":0,"free":0,"minFree":0,"largestFreeBlock":0,"freeBlocks":0},"psram":null},)"
+        R"("time":{"source":"none","utc":null,"local":null,"zone":"Etc/UTC"},)"
         R"("network":{},"messaging":{}},)"
         R"("sensor":{"calibration":{"adcMin":1200,"adcMax":2900},)"
         R"("latest":0.00,"smoothed":0.00,"raw":0,)"
@@ -181,6 +188,7 @@ TEST_CASE(
                      },
              }},
         {.mqtt = MqttInfo{.connected = false, .reconnects = 0}},
+        {.source = "none", .utc_s = std::nullopt, .local_s = std::nullopt, .zone = "Etc/UTC"},
         {},
         {},
         {},
@@ -194,6 +202,7 @@ TEST_CASE(
         R"({"sequence":1,"device":{"name":"d","uptime":0,"resetReason":"powerOn","coreDump":false,"firmware":{"version":"2","build":"0123abcde"},)"
         R"("chip":{"model":"esp32s3","revision":"v0.2","temperature":null},)"
         R"("heap":{"internal":{"total":0,"free":0,"minFree":0,"largestFreeBlock":0,"freeBlocks":0},"psram":null},)"
+        R"("time":{"source":"none","utc":null,"local":null,"zone":"Etc/UTC"},)"
         R"("network":{"wifi":{"mode":"apsta","channel":1,"station":{"mac":"00:00:5e:00:53:af",)"
         R"("bssid":null,"rssi":null,"reconnects":0,"ipv4":null},)"
         R"("accessPoint":{"clients":0,"ipv4":"192.168.4.1"}}},)"
@@ -223,7 +232,8 @@ TEST_CASE("the widest possible frame still fits the payload") {
     widest_build.back() = '\0';
 
     // Every flag is false, the longer spelling. The chip model, its revision, the reset
-    // reason and the mode are the longest names, and every number prints at its widest.
+    // reason, the time source and the mode are the longest names, the zone is as long as
+    // the zone list's longest, and every number prints at its widest.
     // The chip temperature is the sensor's floor, which ties its ceiling of 125.0.
     // PSRAM is in the heap, and MQTT is built in.
     constexpr std::int64_t widest_us{std::numeric_limits<std::int64_t>::max()};
@@ -263,6 +273,8 @@ TEST_CASE("the widest possible frame still fits the payload") {
     }
     constexpr net_utils::MacAddress widest_mac{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
     constexpr net_utils::Ipv4Address widest_ipv4{255, 255, 255, 255};
+    std::array<char, time_zones::MAX_NAME_LENGTH + 1> widest_zone{};
+    std::fill_n(widest_zone.begin(), time_zones::MAX_NAME_LENGTH, 'Z');
     Telemetry telemetry{assembler.assemble(
         runtime_settings,
         {.latest = 100.0f, .smoothed = 100.0f, .raw = std::numeric_limits<std::uint32_t>::max()},
@@ -295,6 +307,10 @@ TEST_CASE("the widest possible frame still fits the payload") {
                  .connected = false,
                  .reconnects = std::numeric_limits<std::uint32_t>::max(),
              }},
+        {.source = "manual",
+         .utc_s = std::numeric_limits<std::int64_t>::min(),
+         .local_s = std::numeric_limits<std::int64_t>::min(),
+         .zone = widest_zone.data()},
         -40.0f,
         {.internal = widest_heap, .psram = widest_heap},
         faults,

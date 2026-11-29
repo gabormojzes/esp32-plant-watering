@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
+#include <limits>
 #include <optional>
 #include <string_view>
 
@@ -10,9 +12,54 @@ constexpr bool is_empty(const char* text) {
     return text == nullptr || text[0] == '\0';
 }
 
+constexpr bool is_ascii_digit(char character) {
+    return character >= '0' && character <= '9';
+}
+
+constexpr bool is_ascii_alpha(char character) {
+    return (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z');
+}
+
 constexpr bool is_ascii_alphanumeric(char character) {
-    return (character >= '0' && character <= '9') || (character >= 'a' && character <= 'z') ||
-           (character >= 'A' && character <= 'Z');
+    return is_ascii_digit(character) || is_ascii_alpha(character);
+}
+
+// Takes `expected` off the front of `text`. False, leaving `text` as it was,
+// when it does not start with it.
+constexpr bool take_leading_char(std::string_view& text, char expected) {
+    if (text.empty() || text.front() != expected) {
+        return false;
+    }
+    text.remove_prefix(1);
+    return true;
+}
+
+// Takes one to `MaxDigits` decimal digits off the front of `text`
+template <std::size_t MaxDigits>
+constexpr std::optional<std::int64_t> take_leading_digits(std::string_view& text) {
+    static_assert(
+        MaxDigits >= 1 && MaxDigits <= std::numeric_limits<std::int64_t>::digits10,
+        "MaxDigits must be 1 to the digits an int64 always holds"
+    );
+    std::int64_t value{0};
+    std::size_t digits{0};
+    while (digits < MaxDigits && !text.empty() && is_ascii_digit(text.front())) {
+        value = (value * 10) + (text.front() - '0');
+        text.remove_prefix(1);
+        ++digits;
+    }
+    if (digits == 0) {
+        return std::nullopt;
+    }
+    return value;
+}
+
+// Takes the next line off the front of `text`, without its line break
+constexpr std::string_view take_first_line(std::string_view& text) {
+    const std::size_t end{text.find('\n')};
+    const std::string_view line{text.substr(0, end)};
+    text.remove_prefix((end == std::string_view::npos) ? text.size() : end + 1);
+    return line;
 }
 
 // Returns `text` without leading or trailing spaces and tabs. The view points

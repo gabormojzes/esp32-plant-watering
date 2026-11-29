@@ -37,12 +37,13 @@ A group with nothing to set can be left out entirely. A field this page does not
 
 ## Requests
 
-Two pump fields act once instead of setting anything, and are never stored.
+These fields act once and are never stored.
 
 | Field | Type | Effect |
 |---|---|---|
 | `pump.run` | boolean | `true` runs the pump for `irrigation.runLength`, whatever the soil reads |
 | `pump.stop` | boolean | `true` ends the run in progress, automatic or manual |
+| `device.time.local` | integer | Sets the clock: seconds since 1970-01-01 00:00:00 local time, up to 9999-12-31 23:59:59 |
 
 ```json
 {
@@ -64,12 +65,18 @@ stop. `irrigation.automatic` at `false` is what keeps the pump off.
 `false` asks for nothing, and a payload carrying both gets the stop. Settings in the same payload
 apply first: `{"irrigation":{"runLength":30},"pump":{"run":true}}` waters for 30 seconds.
 
+`device.time.local` reads on the clock of the configured zone, `config::TIME_ZONE`. A local time the
+clock skips when it moves forward is refused. One it passes twice when it moves back takes the
+earlier instant.
+
+The time is held only until the device restarts.
+
 ## Validation
 
 A payload applies whole or not at all. Every field it carries is checked, and one that fails
-refuses the payload: no setting changes and the pump is asked for nothing. A field the payload does
-not carry keeps the value in use. A field of the wrong type, such as `"runLength":"60"`, fails like
-a value out of range.
+refuses the payload: no setting changes, the time stays as it is and the pump is asked for nothing.
+A field the payload does not carry keeps the value in use. A field of the wrong type, such as
+`"runLength":"60"`, fails like a value out of range.
 
 These groups have a meaning only together and are sent whole: `moistureTarget` with
 `moistureDeadband`, and `adcMin` with `adcMax`. A payload carrying only part of a group is refused.

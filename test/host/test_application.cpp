@@ -5,7 +5,9 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
+#include <string_view>
 
 #include "application.hpp"
 #include "fake_web_host.hpp"
@@ -15,7 +17,11 @@
 #include "irrigation_policy.hpp"
 #include "network/null_network_provider.hpp"
 #include "shared/constants.hpp"
+#include "shared/time_utils.hpp"
+#include "shared/time_zone_utils.hpp"
 #include "system_info.hpp"
+#include "time/time_info.hpp"
+#include "time/time_manager.hpp"
 
 using constants::US_PER_S;
 
@@ -104,6 +110,25 @@ Command run_command() {
     return command;
 }
 
+Command time_command(double local_s) {
+    Command command{};
+    command.device.time.local_s = local_s;
+    return command;
+}
+
+// Berlin, which has summer time
+constexpr char ZONE[]{"Europe/Berlin"};
+constexpr time_zone_utils::TimeZoneRule ZONE_RULE{
+    time_zone_utils::parse_posix_tz("CET-1CEST,M3.5.0,M10.5.0/3")
+        .value_or(time_zone_utils::TimeZoneRule{})
+};
+
+// Noon on 15 January 2027 on a local clock, clear of any zone's clock changes
+constexpr std::int64_t LOCAL_NOON_S{
+    (time_utils::days_from_civil({.year = 2027, .month = 1, .day = 15}) * constants::S_PER_DAY) +
+    (12 * constants::S_PER_HOUR)
+};
+
 Command stop_command() {
     Command command{};
     command.pump.stop = true;
@@ -148,7 +173,8 @@ struct Fixture {
     IrrigationController irrigation_controller{
         pump, irrigation_policy, runtime_settings, {.boot_lockout_us = 0}
     };
-    CommandHandler command_handler{runtime_settings, irrigation_controller};
+    TimeManager time_manager{{.zone = ZONE, .rule = ZONE_RULE}};
+    CommandHandler command_handler{runtime_settings, irrigation_controller, time_manager};
     TelemetryAssembler telemetry_assembler{
         "Device1", "0.0.0", "0000000", "ESP32-C6", "v0.1", "powerOn", false
     };
@@ -167,6 +193,7 @@ struct Fixture {
             .command_handler = command_handler,
             .runtime_settings = runtime_settings,
             .runtime_settings_store = runtime_settings_store,
+            .time_manager = time_manager,
             .telemetry_assembler = telemetry_assembler,
             .fault_store = fault_store,
         }
@@ -289,6 +316,18 @@ TEST_CASE("a new calibration maps the count already read within the tick") {
     CHECK(fixture.sensor_sampler.snapshot().smoothed == doctest::Approx(66.67).epsilon(0.001));
 }
 
+TEST_CASE("a command's time is set on the zone's local clock within the tick") {
+    Fixture fixture{};
+    fixture.messaging.queue(time_command(static_cast<double>(LOCAL_NOON_S)));
+    fixture.application.tick(START_US);
+
+    const TimeInfo info{fixture.time_manager.info()};
+    CHECK(std::string_view{info.source} == "manual");
+    CHECK(info.utc_s == time_zone_utils::to_utc(LOCAL_NOON_S, ZONE_RULE));
+    CHECK(info.local_s == LOCAL_NOON_S);
+    CHECK(std::string_view{info.zone} == ZONE);
+}
+
 TEST_CASE("a refused command neither changes a setting nor starts the pump") {
     Fixture fixture{};
     Command command{run_length_command(0.5)};
@@ -298,4 +337,22 @@ TEST_CASE("a refused command neither changes a setting nor starts the pump") {
     CHECK(fixture.runtime_settings.irrigation_run_length() == RUN_LENGTH_US);
     CHECK_FALSE(fixture.pump.is_on());
     CHECK(nvs_stub_commits == 0);
+}
+
+TEST_CASE("a local time the zone's clock skips refuses the settings sent with it") {
+    Fixture fixture{};
+    // 02:30 on the last Sunday of March 2027, when Berlin's clock jumps from 02:00 to 03:00
+    constexpr std::int64_t skipped_s{
+        (time_utils::days_from_civil({.year = 2027, .month = 3, .day = 28}) *
+         constants::S_PER_DAY) +
+        (2 * constants::S_PER_HOUR) + (30 * constants::S_PER_MIN)
+    };
+    Command command{time_command(static_cast<double>(skipped_s))};
+    command.irrigation.run_length_s = NEW_RUN_LENGTH_S;
+    command.pump.run = true;
+    fixture.messaging.queue(command);
+    fixture.application.tick(START_US);
+    CHECK(std::string_view{fixture.time_manager.info().source} == "none");
+    CHECK(fixture.runtime_settings.irrigation_run_length() == RUN_LENGTH_US);
+    CHECK_FALSE(fixture.pump.is_on());
 }

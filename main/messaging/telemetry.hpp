@@ -70,6 +70,13 @@ struct Telemetry {
         std::optional<float> temperature;
     };
 
+    struct Time {
+        const char* source{""};
+        std::optional<std::int64_t> utc_s;
+        std::optional<std::int64_t> local_s;
+        const char* zone{""};
+    };
+
     struct Device {
         const char* name{""};
         std::int64_t uptime_s{0};
@@ -78,6 +85,7 @@ struct Telemetry {
         Firmware firmware{};
         Chip chip{};
         Heap heap{};
+        Time time{};
         Network network{};
         Messaging messaging{};
     };

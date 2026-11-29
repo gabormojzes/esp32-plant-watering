@@ -105,6 +105,14 @@ pip install clang-format==22.1.8 clang-tidy==22.1.8 cmake==3.31.6
 On macOS, clang-tidy can report less than it does on Linux. The container's result is the one CI
 gets.
 
+## Time zones
+
+`data/time_zones.txt` is written by `scripts/time_zones.py` from the `tzdata` Python package, in a
+throwaway Docker container. It reads the latest release, or the one `--tzdata` names. The file's
+header names the release, and that release writes the same list again. The script names each zone
+it leaves out: a name without an area, such as `EST5EDT`, and a zone whose clock changes are listed
+past the year after the release, which its rule does not describe until then.
+
 ## Fuzzing
 
 Each `test/host/fuzz_*.cpp` builds a target of the same name. They need Clang >= 19 with

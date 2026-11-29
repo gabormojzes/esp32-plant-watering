@@ -174,6 +174,35 @@ bool apply_automatic_irrigation(
     return true;
 }
 
+// Takes whole seconds within the span that the device's zone can set, which
+// refuses a local time its clock skips.
+bool take_local_time(
+    std::optional<double> sent_local_s,
+    const TimeManager& time_manager,
+    std::optional<std::int64_t>& local_time_s
+) {
+    if (!sent_local_s) {
+        return true;
+    }
+    const std::optional<std::uint64_t> whole_s{
+        math_utils::whole_count<std::uint64_t>(*sent_local_s)
+    };
+    if (!whole_s || *whole_s > static_cast<std::uint64_t>(time_utils::MAX_TIME_S)) {
+        ESP_LOGW(
+            TAG,
+            "device.time.local must be whole seconds within %lld..%lld",
+            static_cast<long long>(time_utils::MIN_TIME_S),
+            static_cast<long long>(time_utils::MAX_TIME_S)
+        );
+        return false;
+    }
+    if (!time_manager.accepts_local(static_cast<std::int64_t>(*whole_s))) {
+        return false;
+    }
+    local_time_s = static_cast<std::int64_t>(*whole_s);
+    return true;
+}
+
 // A stop outranks a run carried alongside it, which leaves the pump off when the
 // two disagree. A flag carried as false asks for nothing.
 std::optional<PumpRequest> pump_request(const Command::Pump& pump) {
@@ -189,18 +218,24 @@ std::optional<PumpRequest> pump_request(const Command::Pump& pump) {
 }  // namespace
 
 CommandHandler::CommandHandler(
-    RuntimeSettings& runtime_settings, IrrigationController& irrigation_controller
+    RuntimeSettings& runtime_settings,
+    IrrigationController& irrigation_controller,
+    TimeManager& time_manager
 )
-    : runtime_settings_{runtime_settings}, irrigation_controller_{irrigation_controller} {}
+    : runtime_settings_{runtime_settings},
+      irrigation_controller_{irrigation_controller},
+      time_manager_{time_manager} {}
 
 bool CommandHandler::handle(const Command& command, std::int64_t now_us) {
     RuntimeSettings candidate{runtime_settings_.config()};
+    std::optional<std::int64_t> local_time_s{};
     const bool valid{
         apply_moisture_band(command.irrigation, candidate) &&
         apply_sensor_calibration(command.sensor.calibration, candidate) &&
         apply_irrigation_run_length(command.irrigation.run_length_s, candidate) &&
         apply_irrigation_wait_time(command.irrigation.wait_time_s, candidate) &&
-        apply_automatic_irrigation(command.irrigation.automatic, candidate)
+        apply_automatic_irrigation(command.irrigation.automatic, candidate) &&
+        take_local_time(command.device.time.local_s, time_manager_, local_time_s)
     };
     if (!valid) {
         return false;
@@ -222,6 +257,10 @@ bool CommandHandler::handle(const Command& command, std::int64_t now_us) {
             static_cast<long long>(time_utils::to_seconds_floor(settings.irrigation_wait_time_us)),
             settings.automatic_irrigation ? "true" : "false"
         );
+    }
+
+    if (local_time_s) {
+        time_manager_.set_local(*local_time_s);
     }
 
     // The settings apply first, which gives a run in the same command its new run length

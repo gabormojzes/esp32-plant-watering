@@ -58,6 +58,11 @@ TEST_CASE("encode_telemetry writes every field as it is given") {
                           .largest_free_block = 2000,
                           .free_blocks = 1
                       }},
+             .time =
+                 {.source = "manual",
+                  .utc_s = 1795000000,
+                  .local_s = 1795003600,
+                  .zone = "Europe/Berlin"},
              .network =
                  {.wifi =
                       Telemetry::Wifi{
@@ -110,6 +115,7 @@ TEST_CASE("encode_telemetry writes every field as it is given") {
         R"("heap":{"internal":{"total":362396,"free":237968,"minFree":225232,"largestFreeBlock":217088,)"
         R"("freeBlocks":9},)"
         R"("psram":{"total":5000,"free":4000,"minFree":3000,"largestFreeBlock":2000,"freeBlocks":1}},)"
+        R"("time":{"source":"manual","utc":1795000000,"local":1795003600,"zone":"Europe/Berlin"},)"
         R"("network":{"wifi":{"mode":"sta","channel":6,"station":{"mac":"00:00:5e:00:53:af",)"
         R"("bssid":"00:00:5e:00:53:01","rssi":-67,"reconnects":2,"ipv4":"192.168.1.5"}}},)"
         R"("messaging":{"mqtt":{"connected":true,"reconnects":4}}},)"
@@ -438,7 +444,7 @@ TEST_CASE("fields outside their group are ignored") {
 
 TEST_CASE("a group carried as a non-object yields nullopt") {
     for (const std::string_view json :
-         {R"({"irrigation":55.5})", R"({"sensor":[7]})", R"({"pump":null})"}) {
+         {R"({"irrigation":55.5})", R"({"device":[7]})", R"({"pump":null})"}) {
         CAPTURE(json);
         CHECK_FALSE(json_codec::decode_command(make_payload(json)));
     }
@@ -449,7 +455,8 @@ TEST_CASE("a non-number field yields nullopt, whatever else the payload carries"
          {R"({"irrigation":{"moistureTarget":"high","moistureDeadband":1}})",
           R"({"irrigation":{"runLength":true,"waitTime":60}})",
           R"({"irrigation":{"waitTime":[60]}})",
-          R"({"sensor":{"calibration":{"adcMin":null,"adcMax":2900}}})"}) {
+          R"({"sensor":{"calibration":{"adcMin":null,"adcMax":2900}}})",
+          R"({"device":{"time":{"local":"1795000000"}}})"}) {
         CAPTURE(json);
         CHECK_FALSE(json_codec::decode_command(make_payload(json)));
     }
@@ -521,7 +528,7 @@ TEST_CASE("a payload nested past the limit yields nullopt") {
         json_codec::decode_command(make_payload(
             R"({"sensor":{"calibration":{"adcMin":1200,"adcMax":2900}},)"
             R"("irrigation":{"moistureTarget":50,"moistureDeadband":0.5,"automatic":true,"runLength":60,)"
-            R"("waitTime":3600},"pump":{"run":true,"stop":false}})"
+            R"("waitTime":3600},"pump":{"run":true,"stop":false},"device":{"time":{"local":0}}})"
         ))
     );
 
@@ -536,4 +543,32 @@ TEST_CASE("a payload nested past the limit yields nullopt") {
             make_payload(R"({"irrigation":{"runLength":60,"extra":{"x":{}}}})")
         )
     );
+}
+
+TEST_CASE("decode_command takes out the local time as sent") {
+    const std::optional<Command> command{
+        json_codec::decode_command(make_payload(R"({"device":{"time":{"local":1795000000}}})"))
+    };
+    REQUIRE(command);
+    CHECK(command->device.time.local_s == 1795000000);
+}
+
+TEST_CASE("a time not set writes null for the time, and the zone as it is") {
+    Telemetry telemetry{};
+    telemetry.device.time = {
+        .source = "none", .utc_s = std::nullopt, .local_s = std::nullopt, .zone = "Etc/UTC"
+    };
+    Payload payload{};
+    REQUIRE(json_codec::encode_telemetry(telemetry, payload));
+
+    CHECK(text_of(payload).contains(
+        R"("time":{"source":"none","utc":null,"local":null,"zone":"Etc/UTC"})"
+    ));
+}
+
+TEST_CASE("a zone that would need an escape refuses the frame") {
+    Telemetry telemetry{};
+    telemetry.device.time.zone = "Etc/\"UTC";
+    Payload payload{};
+    CHECK_FALSE(json_codec::encode_telemetry(telemetry, payload));
 }

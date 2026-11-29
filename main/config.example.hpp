@@ -16,6 +16,8 @@ namespace config {
 // Names this device in telemetry. Up to 31 characters, without quote,
 // backslash or control character.
 inline constexpr char DEVICE_NAME[]{"your-device-name"};
+// The device's time zone, a name from data/time_zones.txt
+inline constexpr char TIME_ZONE[]{"Etc/UTC"};
 
 inline constexpr bool WIFI_ENABLED{true};
 // Which WiFi role runs. Settings of the other roles are unused.

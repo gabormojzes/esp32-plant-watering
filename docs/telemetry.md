@@ -23,6 +23,10 @@ frame is the same over every transport ([MQTT](mqtt.md), [HTTP API](http-api.md)
 | `device.heap.internal.largestFreeBlock` | integer | B | Largest single block of internal RAM that can still be allocated |
 | `device.heap.internal.freeBlocks` | integer | | Pieces the free internal RAM is split into |
 | `device.heap.psram` | object or `null` | | The same five figures for PSRAM; `null` when the device has no PSRAM in use |
+| `device.time.source` | string | | `none` until set, and after every restart; `manual` once a [command](commands.md#requests) sets it |
+| `device.time.utc` | integer or `null` | s | The device's time as seconds since 1970-01-01 00:00:00 UTC; `null` while not set |
+| `device.time.local` | integer or `null` | s | The same moment as seconds since 1970-01-01 00:00:00 local time; `null` while not set |
+| `device.time.zone` | string | | The zone the clock reads in, `config::TIME_ZONE` |
 | `device.network` | object | | Network information; empty while `config::WIFI_ENABLED` is off |
 | `device.network.wifi.mode` | string | | The role the radio runs, from `config::WIFI_MODE`: `sta`, `ap` or `apsta` |
 | `device.network.wifi.channel` | integer or `null` | | The channel the radio runs on, shared by both roles. In `apsta` the access point moves to the joined network's channel. `null` while the radio is down, and while a station alone is still looking for its network |
@@ -91,6 +95,12 @@ frame is the same over every transport ([MQTT](mqtt.md), [HTTP API](http-api.md)
         "freeBlocks": 9
       },
       "psram": null
+    },
+    "time": {
+      "source": "manual",
+      "utc": 1795000000,
+      "local": 1795000000,
+      "zone": "Etc/UTC"
     },
     "network": {
       "wifi": {

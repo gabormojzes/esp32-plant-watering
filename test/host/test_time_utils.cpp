@@ -5,6 +5,8 @@
 
 #include "shared/time_utils.hpp"
 
+using constants::S_PER_DAY;
+using constants::S_PER_HOUR;
 using constants::US_PER_S;
 
 namespace {
@@ -15,6 +17,8 @@ constexpr std::int64_t MAX_WHOLE_S{std::numeric_limits<std::int64_t>::max() / US
 // Neither end divides evenly, leaving a partial second to round at both
 constexpr std::int64_t WIDEST_US{std::numeric_limits<std::int64_t>::max()};
 constexpr std::int64_t NARROWEST_US{std::numeric_limits<std::int64_t>::min()};
+constexpr std::int64_t WIDEST_S{std::numeric_limits<std::int64_t>::max()};
+constexpr std::int64_t NARROWEST_S{std::numeric_limits<std::int64_t>::min()};
 
 constexpr double NOT_A_NUMBER{std::numeric_limits<double>::quiet_NaN()};
 constexpr double INFINITY_S{std::numeric_limits<double>::infinity()};
@@ -132,4 +136,130 @@ TEST_CASE("a value through whole_seconds_to_us comes back out of to_seconds_floo
         CHECK(time_utils::to_seconds_floor(us) == static_cast<std::int64_t>(seconds));
         CHECK(time_utils::to_seconds_ceil(us) == static_cast<std::int64_t>(seconds));
     }
+}
+
+TEST_CASE("to_days_floor counts whole days and puts a time before the epoch in its own day") {
+    CHECK(time_utils::to_days_floor(0) == 0);
+    CHECK(time_utils::to_days_floor(S_PER_DAY - 1) == 0);
+    CHECK(time_utils::to_days_floor(S_PER_DAY) == 1);
+    CHECK(time_utils::to_days_floor(-1) == -1);  // 1969-12-31 23:59:59
+    CHECK(time_utils::to_days_floor(-S_PER_DAY) == -1);
+    CHECK(time_utils::to_days_floor((-S_PER_DAY) - 1) == -2);
+}
+
+TEST_CASE("to_days_floor carries the whole range") {
+    CHECK(time_utils::to_days_floor(WIDEST_S) == WIDEST_S / S_PER_DAY);
+    CHECK(time_utils::to_days_floor(NARROWEST_S) == (NARROWEST_S / S_PER_DAY) - 1);
+}
+
+TEST_CASE("time_of_day counts the seconds since midnight") {
+    CHECK(time_utils::time_of_day(0) == 0);
+    CHECK(time_utils::time_of_day((22 * S_PER_HOUR) + 30) == (22 * S_PER_HOUR) + 30);
+    CHECK(time_utils::time_of_day(S_PER_DAY - 1) == S_PER_DAY - 1);
+    CHECK(time_utils::time_of_day(S_PER_DAY) == 0);
+    CHECK(time_utils::time_of_day((3 * S_PER_DAY) + S_PER_HOUR) == S_PER_HOUR);
+}
+
+TEST_CASE("time_of_day counts a time before the epoch from its own midnight") {
+    CHECK(time_utils::time_of_day(-1) == S_PER_DAY - 1);
+    CHECK(time_utils::time_of_day(-S_PER_HOUR) == 23 * S_PER_HOUR);
+    CHECK(time_utils::time_of_day(-S_PER_DAY) == 0);
+}
+
+TEST_CASE("time_of_day carries the whole range") {
+    CHECK(time_utils::time_of_day(WIDEST_S) == WIDEST_S % S_PER_DAY);
+    CHECK(time_utils::time_of_day(NARROWEST_S) == (NARROWEST_S % S_PER_DAY) + S_PER_DAY);
+}
+
+TEST_CASE("is_leap_year follows the four, hundred and four hundred year rules") {
+    CHECK(time_utils::is_leap_year(2024));
+    CHECK_FALSE(time_utils::is_leap_year(2026));
+    CHECK_FALSE(time_utils::is_leap_year(1900));
+    CHECK(time_utils::is_leap_year(2000));
+    CHECK(time_utils::is_leap_year(0));
+    CHECK(time_utils::is_leap_year(-4));
+    CHECK_FALSE(time_utils::is_leap_year(-100));
+}
+
+TEST_CASE("days_in_month gives February its leap day only in a leap year") {
+    CHECK(time_utils::days_in_month(2026, 1) == 31);
+    CHECK(time_utils::days_in_month(2026, 2) == 28);
+    CHECK(time_utils::days_in_month(2024, 2) == 29);
+    CHECK(time_utils::days_in_month(1900, 2) == 28);
+    CHECK(time_utils::days_in_month(2026, 4) == 30);
+    CHECK(time_utils::days_in_month(2026, 12) == 31);
+}
+
+TEST_CASE("days_from_civil counts days from 1970-01-01") {
+    CHECK(time_utils::days_from_civil({.year = 1970, .month = 1, .day = 1}) == 0);
+    CHECK(time_utils::days_from_civil({.year = 1969, .month = 12, .day = 31}) == -1);
+    CHECK(time_utils::days_from_civil({.year = 2000, .month = 2, .day = 29}) == 11016);
+    CHECK(time_utils::days_from_civil({.year = 2000, .month = 3, .day = 1}) == 11017);
+    CHECK(time_utils::days_from_civil({.year = 1900, .month = 3, .day = 1}) == -25508);
+    CHECK(time_utils::days_from_civil({.year = 2026, .month = 11, .day = 22}) == 20779);
+    CHECK(time_utils::days_from_civil({.year = 9999, .month = 12, .day = 31}) == 2932896);
+    CHECK(time_utils::days_from_civil({.year = 1, .month = 1, .day = 1}) == -719162);
+}
+
+TEST_CASE("civil_from_days is the inverse of days_from_civil") {
+    for (const time_utils::CivilDate date :
+         {time_utils::CivilDate{.year = 1970, .month = 1, .day = 1},
+          time_utils::CivilDate{.year = 1969, .month = 12, .day = 31},
+          time_utils::CivilDate{.year = 2000, .month = 2, .day = 29},
+          time_utils::CivilDate{.year = 2100, .month = 2, .day = 28},
+          time_utils::CivilDate{.year = 2100, .month = 3, .day = 1},
+          time_utils::CivilDate{.year = 1600, .month = 2, .day = 29},
+          time_utils::CivilDate{.year = 9999, .month = 12, .day = 31},
+          time_utils::CivilDate{.year = -1, .month = 12, .day = 31}}) {
+        CAPTURE(date.year);
+        CAPTURE(date.month);
+        CAPTURE(date.day);
+        const time_utils::CivilDate back{
+            time_utils::civil_from_days(time_utils::days_from_civil(date))
+        };
+        CHECK(back.year == date.year);
+        CHECK(back.month == date.month);
+        CHECK(back.day == date.day);
+    }
+}
+
+TEST_CASE("civil_from_days walks every day of four centuries without a gap") {
+    // 1600 to 2000 holds every leap-year case: 4-year, 100-year and 400-year.
+    time_utils::CivilDate expected{.year = 1600, .month = 1, .day = 1};
+    const std::int64_t first{time_utils::days_from_civil(expected)};
+    for (std::int64_t days{first}; days < first + 146097; ++days) {
+        const time_utils::CivilDate date{time_utils::civil_from_days(days)};
+        REQUIRE(date.year == expected.year);
+        REQUIRE(date.month == expected.month);
+        REQUIRE(date.day == expected.day);
+        REQUIRE(time_utils::days_from_civil(date) == days);
+        ++expected.day;
+        if (expected.day > time_utils::days_in_month(expected.year, expected.month)) {
+            expected.day = 1;
+            ++expected.month;
+        }
+        if (expected.month > 12) {
+            expected.month = 1;
+            ++expected.year;
+        }
+    }
+}
+
+TEST_CASE("civil_from_days carries the whole range of a count of seconds") {
+    for (const std::int64_t days : {WIDEST_S / S_PER_DAY, (NARROWEST_S / S_PER_DAY) - 1}) {
+        CAPTURE(days);
+        CHECK(time_utils::days_from_civil(time_utils::civil_from_days(days)) == days);
+    }
+}
+
+TEST_CASE("weekday_from_days counts from Sunday") {
+    CHECK(time_utils::weekday_from_days(0) == 4);        // 1970-01-01, a Thursday
+    CHECK(time_utils::weekday_from_days(-1) == 3);       // 1969-12-31
+    CHECK(time_utils::weekday_from_days(20779) == 0);    // 2026-11-22, a Sunday
+    CHECK(time_utils::weekday_from_days(-719162) == 1);  // 0001-01-01, a Monday
+}
+
+TEST_CASE("the time span runs from the epoch to the last second of 9999") {
+    CHECK(time_utils::MIN_TIME_S == 0);
+    CHECK(time_utils::MAX_TIME_S == 253402300799);
 }

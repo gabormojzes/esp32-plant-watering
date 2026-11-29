@@ -16,6 +16,7 @@
 #include "shared/periodic_timer.hpp"
 #include "storage/runtime_settings_store.hpp"
 #include "telemetry_assembler.hpp"
+#include "time/time_manager.hpp"
 #include "web/web_host.hpp"
 
 class Application {
@@ -38,6 +39,7 @@ public:
         CommandHandler& command_handler;
         const RuntimeSettings& runtime_settings;
         RuntimeSettingsStore& runtime_settings_store;
+        TimeManager& time_manager;
 
         TelemetryAssembler& telemetry_assembler;
         const FaultStore& fault_store;
@@ -67,6 +69,7 @@ private:
     CommandHandler& command_handler_;
     const RuntimeSettings& runtime_settings_;
     RuntimeSettingsStore& runtime_settings_store_;
+    TimeManager& time_manager_;
 
     TelemetryAssembler& telemetry_assembler_;
     const FaultStore& fault_store_;

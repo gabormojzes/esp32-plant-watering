@@ -12,6 +12,7 @@
 #include "shared/constants.hpp"
 #include "shared/net_utils.hpp"
 #include "telemetry_assembler.hpp"
+#include "time/time_info.hpp"
 
 using constants::US_PER_S;
 
@@ -76,6 +77,7 @@ TEST_CASE(
         irrigation_state,
         network_info,
         messaging_info,
+        {},
         41.7f,
         heap_info,
         {},
@@ -156,9 +158,8 @@ TEST_CASE("without WiFi the network info carries nothing") {
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
-    CHECK_FALSE(
-        assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, {}, 0).device.network.wifi
-    );
+    CHECK_FALSE(assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, {}, {}, 0)
+                    .device.network.wifi);
 }
 
 TEST_CASE("a station not yet joined carries no address, access point or reading") {
@@ -188,7 +189,7 @@ TEST_CASE("a station not yet joined carries no address, access point or reading"
     };
 
     const Telemetry telemetry{
-        assembler.assemble(runtime_settings, {}, {}, {}, network_info, {}, {}, {}, {}, 0)
+        assembler.assemble(runtime_settings, {}, {}, {}, network_info, {}, {}, {}, {}, {}, 0)
     };
 
     REQUIRE(telemetry.device.network.wifi);
@@ -213,7 +214,7 @@ TEST_CASE("without MQTT the messaging info carries nothing") {
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
-    CHECK_FALSE(assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, {}, 0)
+    CHECK_FALSE(assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, {}, {}, 0)
                     .device.messaging.mqtt);
 }
 
@@ -239,7 +240,7 @@ TEST_CASE("PSRAM in the heap is carried beside the internal RAM") {
     };
 
     const Telemetry telemetry{
-        assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, heap_info, {}, 0)
+        assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, heap_info, {}, 0)
     };
 
     REQUIRE(telemetry.device.heap.psram);
@@ -265,7 +266,7 @@ TEST_CASE("assemble carries the health each subsystem reports") {
     const PumpSnapshot pump_snapshot{.on = false, .faulted = true};
 
     const Telemetry telemetry{assembler.assemble(
-        runtime_settings, sensor_snapshot, pump_snapshot, {}, {}, {}, {}, {}, {}, 0
+        runtime_settings, sensor_snapshot, pump_snapshot, {}, {}, {}, {}, {}, {}, {}, 0
     )};
 
     CHECK(telemetry.sensor.ready);
@@ -291,7 +292,7 @@ TEST_CASE("assemble copies the raised faults, code and flag only") {
     }};
 
     const Telemetry telemetry{
-        assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, faults, 0)
+        assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, {}, faults, 0)
     };
 
     REQUIRE(telemetry.fault_count == 2);
@@ -313,9 +314,15 @@ TEST_CASE("each document carries the next sequence number, starting at 1") {
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
-    CHECK(assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, {}, 0).sequence == 1);
-    CHECK(assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, {}, 0).sequence == 2);
-    CHECK(assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, {}, 0).sequence == 3);
+    CHECK(
+        assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, {}, {}, 0).sequence == 1
+    );
+    CHECK(
+        assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, {}, {}, 0).sequence == 2
+    );
+    CHECK(
+        assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, {}, {}, 0).sequence == 3
+    );
 }
 
 TEST_CASE("a document with no faults carries an empty list") {
@@ -329,7 +336,9 @@ TEST_CASE("a document with no faults carries an empty list") {
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
-    CHECK(assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, {}, 0).fault_count == 0);
+    CHECK(
+        assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, {}, {}, 0).fault_count == 0
+    );
 }
 
 TEST_CASE("a span longer than a frame holds is cut to what fits") {
@@ -346,8 +355,8 @@ TEST_CASE("a span longer than a frame holds is cut to what fits") {
     const std::array<FaultEntry, Telemetry::MAX_FAULTS + 1> faults{};
 
     CHECK(
-        assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, faults, 0).fault_count ==
-        Telemetry::MAX_FAULTS
+        assembler.assemble(runtime_settings, {}, {}, {}, {}, {}, {}, {}, {}, faults, 0)
+            .fault_count == Telemetry::MAX_FAULTS
     );
 }
 
@@ -370,9 +379,9 @@ TEST_CASE("assemble floors part seconds, but ceils the remaining wait time") {
         .total_run_time_us = span_us
     };
 
-    const Telemetry telemetry{
-        assembler.assemble(runtime_settings, {}, {}, irrigation_state, {}, {}, {}, {}, {}, span_us)
-    };
+    const Telemetry telemetry{assembler.assemble(
+        runtime_settings, {}, {}, irrigation_state, {}, {}, {}, {}, {}, {}, span_us
+    )};
 
     CHECK(telemetry.device.uptime_s == 2);
     CHECK(telemetry.pump.current_run_time_s == 2);

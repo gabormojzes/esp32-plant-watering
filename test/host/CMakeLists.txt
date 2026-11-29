@@ -54,6 +54,14 @@ endif()
 # on the host - no ESP-IDF or device required.
 set(FIRMWARE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../main)
 
+set(TIME_ZONES_FILE ${CMAKE_CURRENT_SOURCE_DIR}/../../data/time_zones.txt)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${TIME_ZONES_FILE})
+file(READ ${TIME_ZONES_FILE} TIME_ZONES_TEXT)
+file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/time_zones_text.hpp
+  CONTENT "#pragma once\n\n#include <string_view>\n\nnamespace time_zones {\n\ninline constexpr std::string_view TEXT{R\"tzdata(@TIME_ZONES_TEXT@)tzdata\"};\n\n}  // namespace time_zones\n"
+  @ONLY)
+include_directories(${CMAKE_CURRENT_BINARY_DIR}/generated)
+
 # doctest is vendored as a single header. doctest_main.cpp compiles its
 # implementation and main() once for every test to link.
 add_library(doctest_main STATIC doctest_main.cpp)
@@ -138,6 +146,11 @@ add_host_test(test_irrigation_policy test_irrigation_policy.cpp ${FIRMWARE_DIR}/
 target_include_directories(test_irrigation_policy PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/stubs/hardware)
 add_host_test(test_math_utils test_math_utils.cpp ${FIRMWARE_DIR}/shared/math_utils.cpp)
 add_host_test(test_time_utils test_time_utils.cpp)
+add_host_test(test_time_zone_utils test_time_zone_utils.cpp)
+add_host_test(test_time_zones test_time_zones.cpp)
+add_host_test(test_time_manager test_time_manager.cpp
+  ${FIRMWARE_DIR}/time/time_manager.cpp
+  fake_system_time.cpp)
 add_host_test(test_json_utils test_json_utils.cpp)
 add_host_test(test_pem_utils test_pem_utils.cpp)
 add_host_test(test_string_utils test_string_utils.cpp)
@@ -153,7 +166,9 @@ add_host_test(test_command_handler test_command_handler.cpp
   ${FIRMWARE_DIR}/irrigation_controller.cpp
   ${FIRMWARE_DIR}/irrigation_policy.cpp
   ${FIRMWARE_DIR}/hardware/pump.cpp
-  ${FIRMWARE_DIR}/hardware/gpio_output.cpp)
+  ${FIRMWARE_DIR}/hardware/gpio_output.cpp
+  ${FIRMWARE_DIR}/time/time_manager.cpp
+  fake_system_time.cpp)
 target_include_directories(test_command_handler PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/stubs/hardware)
 add_host_test(test_transport_group test_transport_group.cpp)
 add_host_test(test_next_command test_next_command.cpp)
@@ -204,7 +219,9 @@ add_host_test(test_application test_application.cpp
   ${FIRMWARE_DIR}/command_handler.cpp
   ${FIRMWARE_DIR}/storage/runtime_settings_store.cpp
   ${FIRMWARE_DIR}/storage/nvs_manager.cpp
-  ${FIRMWARE_DIR}/shared/math_utils.cpp)
+  ${FIRMWARE_DIR}/shared/math_utils.cpp
+  ${FIRMWARE_DIR}/time/time_manager.cpp
+  fake_system_time.cpp)
 target_include_directories(test_application PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/stubs/hardware
   ${CMAKE_CURRENT_SOURCE_DIR}/stubs/storage
@@ -265,7 +282,9 @@ add_fuzz_target(fuzz_command fuzz_command.cpp
   ${FIRMWARE_DIR}/irrigation_controller.cpp
   ${FIRMWARE_DIR}/irrigation_policy.cpp
   ${FIRMWARE_DIR}/hardware/pump.cpp
-  ${FIRMWARE_DIR}/hardware/gpio_output.cpp)
+  ${FIRMWARE_DIR}/hardware/gpio_output.cpp
+  ${FIRMWARE_DIR}/time/time_manager.cpp
+  fake_system_time.cpp)
 target_link_libraries(fuzz_command PRIVATE cjson)
 target_include_directories(fuzz_command PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/stubs/hardware)
 add_fuzz_target(fuzz_login fuzz_login.cpp

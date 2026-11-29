@@ -81,6 +81,10 @@ bool strings_fit_unescaped(const Telemetry& telemetry) {
         !writable_unescaped("device.chip.revision", device.chip.revision)) {
         return false;
     }
+    if (!writable_unescaped("device.time.source", device.time.source) ||
+        !writable_unescaped("device.time.zone", device.time.zone)) {
+        return false;
+    }
     if (device.network.wifi &&
         !writable_unescaped("device.network.wifi.mode", device.network.wifi->mode)) {
         return false;
@@ -211,6 +215,13 @@ void append_heap(Payload& payload, const Telemetry::Heap& heap) {
     append(payload, "}");
 }
 
+void append_time(Payload& payload, const Telemetry::Time& time) {
+    append(payload, R"(,"time":{"source":"%s")", time.source);
+    append_nullable(payload, "utc", time.utc_s);
+    append_nullable(payload, "local", time.local_s);
+    append(payload, R"(,"zone":"%s"})", time.zone);
+}
+
 }  // namespace
 
 // Hand-formatted rather than built with cJSON, because every field is known and
@@ -254,6 +265,7 @@ bool json_codec::encode_telemetry(const Telemetry& telemetry, Payload& payload) 
     append_nullable_tenths(payload, "temperature", device.chip.temperature);
     append(payload, "}");
     append_heap(payload, device.heap);
+    append_time(payload, device.time);
     append(payload, R"(,"network":{)");
 
     if (device.network.wifi) {
@@ -371,6 +383,8 @@ std::optional<Command> json_codec::decode_command(const Payload& payload) {
     const cJSON* calibration{object_field(sensor, "calibration", wrong_type)};
     const cJSON* irrigation{object_field(doc, "irrigation", wrong_type)};
     const cJSON* pump{object_field(doc, "pump", wrong_type)};
+    const cJSON* device{object_field(doc, "device", wrong_type)};
+    const cJSON* time{object_field(device, "time", wrong_type)};
 
     const Command command{
         .sensor =
@@ -389,9 +403,15 @@ std::optional<Command> json_codec::decode_command(const Payload& payload) {
                 .run_length_s = number_field(irrigation, "runLength", wrong_type),
                 .wait_time_s = number_field(irrigation, "waitTime", wrong_type),
             },
-        .pump = {
-            .run = bool_field(pump, "run", wrong_type),
-            .stop = bool_field(pump, "stop", wrong_type),
+        .pump =
+            {
+                .run = bool_field(pump, "run", wrong_type),
+                .stop = bool_field(pump, "stop", wrong_type),
+            },
+        .device = {
+            .time = {
+                .local_s = number_field(time, "local", wrong_type),
+            },
         },
     };
 

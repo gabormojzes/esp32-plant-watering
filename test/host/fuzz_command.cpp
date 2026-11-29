@@ -8,6 +8,7 @@
 #include <tuple>
 
 #include "command_handler.hpp"
+#include "fake_system_time.hpp"
 #include "hardware/gpio_output.hpp"
 #include "hardware/pump.hpp"
 #include "irrigation_controller.hpp"
@@ -18,6 +19,9 @@
 #include "runtime_settings.hpp"
 #include "settings_rules.hpp"
 #include "shared/constants.hpp"
+#include "shared/time_utils.hpp"
+#include "time/time_info.hpp"
+#include "time/time_manager.hpp"
 
 using constants::US_PER_S;
 
@@ -59,7 +63,9 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
         runtime_settings,
         IrrigationController::Config{.boot_lockout_us = 0}
     };
-    CommandHandler handler{runtime_settings, irrigation_controller};
+    fake_system_time::now_us = 0;
+    TimeManager time_manager{{.zone = "UTC", .rule = {}}};
+    CommandHandler handler{runtime_settings, irrigation_controller, time_manager};
     std::ignore = handler.handle(*command, 0);
 
     const bool in_bounds{
@@ -70,7 +76,12 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
         settings_rules::is_valid_irrigation_run_length(runtime_settings.irrigation_run_length()) &&
         settings_rules::is_valid_irrigation_wait_time(runtime_settings.irrigation_wait_time())
     };
-    if (!in_bounds) {
+    const std::optional<std::int64_t> local_time_s{time_manager.info().local_s};
+    const bool time_in_span{
+        !local_time_s ||
+        (*local_time_s >= time_utils::MIN_TIME_S && *local_time_s <= time_utils::MAX_TIME_S)
+    };
+    if (!in_bounds || !time_in_span) {
         std::abort();
     }
     return 0;
