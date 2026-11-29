@@ -44,8 +44,6 @@ public:
         return true;
     }
 
-    // The two ends bound each other and are set as one, for the same reason as
-    // the band.
     [[nodiscard]] bool set_sensor_calibration(const SensorCalibration& sensor_calibration) {
         if (!settings_rules::is_valid_sensor_calibration(sensor_calibration)) {
             return false;
@@ -70,7 +68,6 @@ public:
         return true;
     }
 
-    // Either value is valid, which leaves nothing to refuse.
     void set_automatic_irrigation(bool automatic_irrigation) {
         automatic_irrigation_ = automatic_irrigation;
     }

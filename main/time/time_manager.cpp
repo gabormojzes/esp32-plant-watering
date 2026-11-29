@@ -15,7 +15,7 @@ constexpr bool in_span(std::int64_t seconds) {
     return seconds >= time_utils::MIN_TIME_S && seconds <= time_utils::MAX_TIME_S;
 }
 
-std::int64_t utc_now_s() {
+std::int64_t utc_now() {
     return time_utils::to_seconds_floor(system_time::now());
 }
 
@@ -37,7 +37,7 @@ std::optional<std::int64_t> TimeManager::local_time_of_day() const {
     if (source_ == TimeSource::None) {
         return std::nullopt;
     }
-    return time_utils::time_of_day(time_zone_utils::to_local(utc_now_s(), config_.rule));
+    return time_utils::time_of_day(time_zone_utils::to_local(utc_now(), config_.rule));
 }
 
 TimeInfo TimeManager::info() const {
@@ -45,7 +45,7 @@ TimeInfo TimeManager::info() const {
     info.source = source_name(source_);
     info.zone = config_.zone;
     if (source_ != TimeSource::None) {
-        const std::int64_t utc_s{utc_now_s()};
+        const std::int64_t utc_s{utc_now()};
         info.utc_s = utc_s;
         info.local_s = time_zone_utils::to_local(utc_s, config_.rule);
     }

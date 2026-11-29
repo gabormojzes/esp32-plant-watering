@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <optional>
 
-// A daily span of the local clock in which automatic irrigation holds off
+// The hours of the local clock, every day, in which automatic irrigation holds off
 struct QuietWindow {
     bool enabled;
     std::int64_t start_s;  // From midnight, inclusive

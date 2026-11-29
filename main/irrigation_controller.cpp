@@ -118,7 +118,6 @@ std::int64_t IrrigationController::idle_time(std::int64_t now_us) const {
 
 std::int64_t IrrigationController::remaining_wait_time(std::int64_t now_us) const {
     if (is_running()) {
-        // The wait counts from the stop, which leaves all of it ahead.
         return runtime_settings_.irrigation_wait_time();
     }
     if (!last_stop_us_) {

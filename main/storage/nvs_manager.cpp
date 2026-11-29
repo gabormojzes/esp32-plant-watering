@@ -57,8 +57,6 @@ bool NvsManager::is_open() const {
     return namespace_ != 0;
 }
 
-// Returns the NVS error instead of logging it, since only the caller knows
-// whether a missing key is expected.
 std::expected<std::int64_t, esp_err_t> NvsManager::get_i64(const char* key) const {
     std::int64_t value{0};
     const esp_err_t err{nvs_get_i64(namespace_, key, &value)};

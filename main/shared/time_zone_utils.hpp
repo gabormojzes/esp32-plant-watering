@@ -207,7 +207,7 @@ constexpr std::int64_t transition_day(const TransitionRule& transition, std::int
     return day;
 }
 
-constexpr std::int64_t transition_local_s(const TransitionRule& transition, std::int64_t year) {
+constexpr std::int64_t transition_local_time(const TransitionRule& transition, std::int64_t year) {
     return (transition_day(transition, year) * constants::S_PER_DAY) + transition.time_s;
 }
 
@@ -227,9 +227,11 @@ constexpr std::int64_t offset_at(std::int64_t utc_s, const TimeZoneRule& rule) {
     for (std::int64_t candidate{year - 2}; candidate <= year + 1; ++candidate) {
         // Each change happens on the clock in force before it
         const std::int64_t start_s{
-            transition_local_s(rule.dst_start, candidate) - rule.std_offset_s
+            transition_local_time(rule.dst_start, candidate) - rule.std_offset_s
         };
-        const std::int64_t end_s{transition_local_s(rule.dst_end, candidate) - rule.dst_offset_s};
+        const std::int64_t end_s{
+            transition_local_time(rule.dst_end, candidate) - rule.dst_offset_s
+        };
         // A start wins a tie with an end, which keeps a zone on daylight time all year
         if (start_s <= utc_s && (!latest_s || start_s >= *latest_s)) {
             latest_s = start_s;

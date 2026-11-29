@@ -26,8 +26,6 @@ public:
     SensorSampler(Sensor& sensor, const Config& config);
     // Takes one sample burst, retrying bring-up while the sensor is down.
     void tick(std::int64_t now_us);
-    // The next snapshot() reads through the new calibration, and the newest
-    // count is judged against it at once.
     void set_sensor_calibration(const SensorCalibration& sensor_calibration);
     SensorSnapshot snapshot() const;
 

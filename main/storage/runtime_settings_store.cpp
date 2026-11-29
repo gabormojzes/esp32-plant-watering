@@ -69,9 +69,7 @@ void RuntimeSettingsStore::load() const {
     bool unreadable{false};
 
     if (stored(nvs_.get_u32(KEY_VERSION), KEY_VERSION, unreadable) == config_.version) {
-        // Through the setters, which bound corrupt flash values like any other
-        // input. The band is set as a pair, because each half judged against the
-        // other's default could refuse a pair that is valid together.
+        // Through the setters, which bound corrupt flash values like any other input.
         const std::optional<float> moisture_target{
             stored(nvs_.get_float(KEY_MOISTURE_TARGET), KEY_MOISTURE_TARGET, unreadable)
         };
@@ -141,7 +139,6 @@ void RuntimeSettingsStore::load() const {
     }
 }
 
-// Set as a pair, for the reason load() gives for the band.
 void RuntimeSettingsStore::load_sensor_calibration(bool& unreadable) const {
     // A count past 16 bits is refused like one out of bounds, never truncated into
     // one in bounds.
@@ -175,7 +172,7 @@ void RuntimeSettingsStore::load_sensor_calibration(bool& unreadable) const {
     }
 }
 
-// Set as one, for the reason load() gives for the band. The flag is stored as 0 or 1.
+// The flag is stored as 0 or 1.
 void RuntimeSettingsStore::load_quiet_window(bool& unreadable) const {
     const std::optional<std::uint32_t> stored_enabled{
         stored(nvs_.get_u32(KEY_QUIET_WINDOW_ENABLED), KEY_QUIET_WINDOW_ENABLED, unreadable)

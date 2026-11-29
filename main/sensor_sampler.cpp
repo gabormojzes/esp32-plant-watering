@@ -40,8 +40,7 @@ std::optional<std::uint32_t> SensorSampler::sample() {
 
 void SensorSampler::record(std::uint32_t raw, std::int64_t now_us) {
     counts_.raw = raw;
-    // A count arrived. Whether the calibration can read it is judged again in
-    // snapshot(), against the calibration in use then.
+    // A count arrived.
     counts_.failed = false;
     if (!mappable(raw, sensor_calibration_.load())) {
         restart_smoothing();

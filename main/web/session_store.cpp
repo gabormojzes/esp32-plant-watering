@@ -42,8 +42,7 @@ bool SessionStore::holds(std::string_view id) const {
     const std::int64_t now_us{esp_timer_get_time()};
     bool held{false};
     for (const Slot& slot : slots_) {
-        // An expired session no longer counts, and its slot is free for the next
-        // login.
+        // An expired session no longer counts.
         if (slot.sequence == 0 || (now_us - slot.opened_us) >= LIFETIME_US) {
             continue;
         }
