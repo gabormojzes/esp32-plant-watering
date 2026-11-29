@@ -1,3 +1,5 @@
+#include <driver/gpio.h>
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -6,6 +8,10 @@
 #include <tuple>
 
 #include "command_handler.hpp"
+#include "hardware/gpio_output.hpp"
+#include "hardware/pump.hpp"
+#include "irrigation_controller.hpp"
+#include "irrigation_policy.hpp"
 #include "messaging/command.hpp"
 #include "messaging/json_codec.hpp"
 #include "messaging/payload.hpp"
@@ -41,8 +47,20 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
         .irrigation_wait_time_us = 60 * US_PER_S,
         .automatic_irrigation = true,
     }};
-    CommandHandler handler{runtime_settings};
-    std::ignore = handler.apply(*command);
+    GpioOutput gpio_output{GpioOutput::Config{.pin = GPIO_NUM_22}};
+    Pump pump{gpio_output};
+    pump.init();
+    const IrrigationPolicy irrigation_policy{
+        runtime_settings, IrrigationPolicy::Config{.max_reading_age_us = 60 * US_PER_S}
+    };
+    IrrigationController irrigation_controller{
+        pump,
+        irrigation_policy,
+        runtime_settings,
+        IrrigationController::Config{.boot_lockout_us = 0}
+    };
+    CommandHandler handler{runtime_settings, irrigation_controller};
+    std::ignore = handler.handle(*command, 0);
 
     const bool in_bounds{
         settings_rules::is_valid_moisture_band(

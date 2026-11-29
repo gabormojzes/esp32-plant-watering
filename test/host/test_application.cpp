@@ -146,7 +146,7 @@ struct Fixture {
     IrrigationController irrigation_controller{
         pump, irrigation_policy, runtime_settings, {.boot_lockout_us = 0}
     };
-    CommandHandler command_handler{runtime_settings};
+    CommandHandler command_handler{runtime_settings, irrigation_controller};
     TelemetryAssembler telemetry_assembler{
         "Device1", "0.0.0", "0000000", "ESP32-C6", "v0.1", "powerOn", false
     };

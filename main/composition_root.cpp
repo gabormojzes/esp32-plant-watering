@@ -625,7 +625,7 @@ Application& create_application() {
         pump, irrigation_policy, runtime_settings, IRRIGATION_CONTROLLER_CONFIG
     };
 
-    static CommandHandler command_handler{runtime_settings};
+    static CommandHandler command_handler{runtime_settings, irrigation_controller};
     static TelemetryAssembler telemetry_assembler{
         config::DEVICE_NAME,
         FIRMWARE_VERSION,

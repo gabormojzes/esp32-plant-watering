@@ -39,16 +39,23 @@ std::optional<std::uint16_t> settable_count(double value) {
 
 }  // namespace
 
-CommandHandler::CommandHandler(RuntimeSettings& runtime_settings)
-    : runtime_settings_{runtime_settings} {}
+CommandHandler::CommandHandler(
+    RuntimeSettings& runtime_settings, IrrigationController& irrigation_controller
+)
+    : runtime_settings_{runtime_settings}, irrigation_controller_{irrigation_controller} {}
 
-bool CommandHandler::apply(const Command& command) {
+bool CommandHandler::handle(const Command& command, std::int64_t now_us) {
     const RuntimeSettings::Config before{runtime_settings_.config()};
     apply_moisture_band(command.irrigation);
     apply_sensor_calibration(command.sensor.calibration);
     apply_irrigation_run_length(command.irrigation.run_length_s);
     apply_irrigation_wait_time(command.irrigation.wait_time_s);
     apply_automatic_irrigation(command.irrigation.automatic);
+
+    // The settings apply first, which gives a run in the same command its new run length
+    if (const std::optional<PumpRequest> request{pump_request(command)}) {
+        irrigation_controller_.request(*request, now_us);
+    }
     return runtime_settings_.config() != before;
 }
 
