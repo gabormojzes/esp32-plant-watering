@@ -743,7 +743,7 @@
           <div class="pump__bar" aria-hidden="true"><i class="pump__progress" id="pumpProgress"></i></div>
           <div class="pump__foot">
             <dl class="pump__facts">
-              <div><dt>Run length</dt><dd id="duration">--<small>s</small></dd></div>
+              <div><dt>Run length</dt><dd id="runLength">--<small>s</small></dd></div>
               <div><dt>Wait between runs</dt><dd id="waitTime">--<small>s</small></dd></div>
             </dl>
             <button class="button pump__request" id="pumpRequest" type="button" data-request="run" disabled><svg data-icon="run" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s-5.5 6.1-5.5 10.2a5.5 5.5 0 0 0 11 0C17.5 9.1 12 3 12 3z"/></svg><svg data-icon="stop" width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/></svg><span id="pumpRequestText">Water now</span></button>
@@ -849,18 +849,18 @@
         <fieldset class="settings__group">
           <legend class="settings__legend">Pump</legend>
           <div class="setting">
-            <span class="setting__label" id="autoLabel">Automatic watering</span>
+            <span class="setting__label" id="autoLabel">Automatic irrigation</span>
             <span class="setting__box" role="radiogroup" aria-labelledby="autoLabel">
               <label class="setting__choice"><input id="setAutomaticOff" type="radio" name="automatic">Disabled</label>
               <label class="setting__choice"><input id="setAutomatic" type="radio" name="automatic">Enabled</label>
             </span>
           </div>
           <div class="setting">
-            <label class="setting__label" for="setDuration">Run length</label>
+            <label class="setting__label" for="setRunLength">Run length</label>
             <span class="setting__box">
               <button class="setting__step" type="button" data-step="-1" aria-label="Lower run length">&minus;</button>
               <span class="setting__value">
-                <input class="setting__input" id="setDuration" type="number" min="1" max="300" step="1" inputmode="numeric">
+                <input class="setting__input" id="setRunLength" type="number" min="1" max="300" step="1" inputmode="numeric">
                 <span class="setting__unit">s</span>
               </span>
               <button class="setting__step" type="button" data-step="1" aria-label="Raise run length">+</button>
@@ -929,17 +929,17 @@
     const ORDER = ["error", "warning", "unknown"];
 
     const SETTINGS = [
-      { input: "setTarget", group: "sensor", field: "target", decimals: 1 },
-      { input: "setTolerance", group: "sensor", field: "deadband", decimals: 1 },
-      { input: "setDuration", group: "pump", field: "duration", decimals: 0 },
-      { input: "setWaitTime", group: "pump", field: "waitTime", decimals: 0 },
-      { input: "setAutomatic", group: "pump", field: "automatic", toggle: "setAutomaticOff" },
+      { input: "setTarget", group: "band", field: "moistureTarget", decimals: 1 },
+      { input: "setTolerance", group: "band", field: "moistureDeadband", decimals: 1 },
+      { input: "setRunLength", group: "irrigation", field: "runLength", decimals: 0 },
+      { input: "setWaitTime", group: "irrigation", field: "waitTime", decimals: 0 },
+      { input: "setAutomatic", group: "irrigation", field: "automatic", toggle: "setAutomaticOff" },
       { input: "setAdcMin", group: "calibration", field: "adcMin", decimals: 0 },
       { input: "setAdcMax", group: "calibration", field: "adcMax", decimals: 0 }
     ];
-    const PAIRED = ["sensor", "calibration"];
+    const PAIRED = ["band", "calibration"];
     // Where each group sits in the frame and in a command
-    const PATHS = { sensor: ["sensor"], pump: ["pump"], calibration: ["sensor", "calibration"] };
+    const PATHS = { band: ["irrigation"], irrigation: ["irrigation"], calibration: ["sensor", "calibration"] };
 
     const IDS = [
       "smoothedWhole",
@@ -958,7 +958,7 @@
       "pumpTimeTitle",
       "pumpTime",
       "pumpProgress",
-      "duration",
+      "runLength",
       "waitTime",
       "pumpRequest",
       "pumpRequestText",
@@ -978,7 +978,7 @@
       "closeSettings",
       "setTarget",
       "setTolerance",
-      "setDuration",
+      "setRunLength",
       "setWaitTime",
       "setAutomatic",
       "setAutomaticOff",
@@ -1103,13 +1103,16 @@
     }
 
     // A run starts below the low edge and stops at the high one.
-    function toleranceEdges(sensor) {
-      return { low: sensor.target - sensor.deadband, high: sensor.target + sensor.deadband };
+    function toleranceEdges(irrigation) {
+      return {
+        low: irrigation.moistureTarget - irrigation.moistureDeadband,
+        high: irrigation.moistureTarget + irrigation.moistureDeadband
+      };
     }
 
     // ---- chart ----
 
-    function drawChart(sensor) {
+    function drawChart(irrigation) {
       const style = getComputedStyle(document.documentElement);
       const trace = style.getPropertyValue("--trace").trim();
       const ink3 = style.getPropertyValue("--ink-3").trim();
@@ -1126,7 +1129,7 @@
       ctx.clearRect(0, 0, width, height);
       el.chartTip.hidden = true;
 
-      const edges = toleranceEdges(sensor);
+      const edges = toleranceEdges(irrigation);
       const readings = history
         .filter((point) => point.smoothed !== null)
         .map((point) => point.smoothed)
@@ -1203,8 +1206,8 @@
       ctx.lineWidth = 2;
       ctx.setLineDash([2, 4]);
       ctx.beginPath();
-      ctx.moveTo(0, Math.round(yAt(sensor.target)));
-      ctx.lineTo(plotWidth, Math.round(yAt(sensor.target)));
+      ctx.moveTo(0, Math.round(yAt(irrigation.moistureTarget)));
+      ctx.lineTo(plotWidth, Math.round(yAt(irrigation.moistureTarget)));
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
@@ -1337,7 +1340,7 @@
 
     function redraw() {
       if (live !== null) {
-        drawChart(live.sensor);
+        drawChart(live.irrigation);
       }
     }
 
@@ -1459,14 +1462,14 @@
 
     // ---- sections ----
 
-    function sensorVerdict(sensor) {
+    function sensorVerdict(sensor, irrigation) {
       if (sensor.faulted) {
         return { tone: "error", label: "faulted" };
       }
       if (!sensor.ready) {
         return { tone: "none", label: "no reading" };
       }
-      const edges = toleranceEdges(sensor);
+      const edges = toleranceEdges(irrigation);
       if (sensor.smoothed < edges.low) {
         return { tone: "warning", label: "below target" };
       }
@@ -1476,8 +1479,8 @@
       return { tone: "ok", label: "on target" };
     }
 
-    function applyState(sensor) {
-      document.documentElement.dataset.state = sensorVerdict(sensor).tone;
+    function applyState(sensor, irrigation) {
+      document.documentElement.dataset.state = sensorVerdict(sensor, irrigation).tone;
       if (!el.state.hasAttribute("data-live")) {
         void el.state.offsetWidth;
         el.state.toggleAttribute("data-live", true);
@@ -1528,16 +1531,16 @@
       showDuration(el.statPump, covered[covered.length - 1].totalRunTime - covered[0].totalRunTime);
     }
 
-    function renderSensor(sensor, pump, uptime) {
+    function renderSensor(sensor, pump, irrigation, uptime) {
       const smoothed = sensor.ready ? sensor.smoothed.toFixed(2) : "--.--";
       const point = smoothed.indexOf(".");
 
       el.smoothedWhole.textContent = smoothed.slice(0, point);
       el.smoothedDecimals.textContent = smoothed.slice(point);
-      el.target.textContent = sensor.target.toFixed(1);
-      el.tolerance.textContent = "±" + sensor.deadband.toFixed(1);
+      el.target.textContent = irrigation.moistureTarget.toFixed(1);
+      el.tolerance.textContent = "±" + irrigation.moistureDeadband.toFixed(1);
 
-      const verdict = sensorVerdict(sensor);
+      const verdict = sensorVerdict(sensor, irrigation);
       el.sensorChip.dataset.tone = verdict.tone;
       el.verdict.textContent = verdict.label;
 
@@ -1551,54 +1554,55 @@
       }
       renderTrend();
       renderStats();
-      drawChart(sensor);
+      drawChart(irrigation);
     }
 
     // Which stretch of its cycle the pump is in, and how far through it
-    function pumpPhase(pump, sensor) {
+    function pumpPhase(pump, sensor, irrigation) {
       if (pump.faulted) {
         return { name: "faulted", progress: 0 };
       }
       if (pump.on) {
-        // A duration lowered mid-run can leave the run past it until the stop lands.
-        return { name: "running", progress: Math.min(1, pump.currentRunTime / pump.duration) };
+        // A run length lowered mid-run can leave the run past it until the stop lands.
+        return { name: "running", progress: Math.min(1, pump.currentRunTime / irrigation.runLength) };
       }
-      if (!pump.automatic) {
+      if (!irrigation.automatic) {
         return { name: "disabled", progress: 0 };
       }
-      if (pump.remainingWaitTime > 0) {
+      if (irrigation.remainingWaitTime > 0) {
         // The boot lockout counts in remainingWaitTime too and can outlast the wait the
         // bar is scaled to, leaving a negative fraction to clamp.
-        const elapsed = pump.waitTime > 0 ? 1 - pump.remainingWaitTime / pump.waitTime : 0;
+        const elapsed = irrigation.waitTime > 0 ? 1 - irrigation.remainingWaitTime / irrigation.waitTime : 0;
         return { name: "waiting", progress: Math.max(0, Math.min(1, elapsed)) };
       }
-      const due = sensor.ready && !sensor.faulted && sensor.smoothed < toleranceEdges(sensor).low;
+      const due = sensor.ready && !sensor.faulted && sensor.smoothed < toleranceEdges(irrigation).low;
       return { name: "ready", progress: 1, due: due };
     }
 
-    function pumpTimer(pump, phase) {
+    function pumpTimer(pump, irrigation, phase) {
       if (phase.name === "running") {
         return { title: "Running for", seconds: pump.currentRunTime };
       }
       if (phase.name === "waiting") {
-        return { title: "Remaining wait", seconds: pump.remainingWaitTime };
+        return { title: "Remaining wait", seconds: irrigation.remainingWaitTime };
       }
       return { title: "Idle for", seconds: pump.idleTime };
     }
 
-    function renderPump(pump, sensor) {
-      const phase = pumpPhase(pump, sensor);
-      const timer = pumpTimer(pump, phase);
+    function renderPump(pump, sensor, irrigation) {
+      const phase = pumpPhase(pump, sensor, irrigation);
+      const timer = pumpTimer(pump, irrigation, phase);
 
       el.pumpTimeTitle.textContent = timer.title;
       showDuration(el.pumpTime, timer.seconds);
-      showDuration(el.duration, pump.duration);
-      showDuration(el.waitTime, pump.waitTime);
+      showDuration(el.runLength, irrigation.runLength);
+      showDuration(el.waitTime, irrigation.waitTime);
 
       el.pumpDock.dataset.phase = phase.name;
       el.pumpDock.toggleAttribute("data-due", Boolean(phase.due));
       el.pumpState.textContent = phase.name;
       el.pumpProgress.style.width = phase.progress * 100 + "%";
+      lastRunLength = irrigation.runLength;
       renderPumpRequest(pump);
     }
 
@@ -1608,6 +1612,7 @@
     let pumpRequestNote = "";
     let pumpRequestNoteTimer = 0;
     let lastPump = null;
+    let lastRunLength = 0;
 
     // Stop while any run is on, and water now otherwise. A manual run lasts the run length.
     function renderPumpRequest(pump) {
@@ -1615,7 +1620,7 @@
       el.pumpRequest.dataset.request = pump.on ? "stop" : "run";
       el.pumpRequest.disabled = pumpRequestSending || pump.faulted;
       el.pumpRequestText.textContent = pumpRequestNote || (pump.on ? "Stop" : "Water now");
-      el.pumpRequest.title = pump.on ? "Stop watering" : "Water for " + pump.duration + " s";
+      el.pumpRequest.title = pump.on ? "Stop watering" : "Water for " + lastRunLength + " s";
     }
 
     // Shows the text in place of the label for a while.
@@ -1852,7 +1857,7 @@
       return make("dl", single ? "rows rows--single" : "rows", ...items);
     }
 
-    function soilPanel(sensor) {
+    function soilPanel(sensor, irrigation) {
       const ready = sensor.ready;
       return rows([
         row("Smoothed reading", ready ? percentParts(sensor.smoothed, 2) : ["--", small("%")]),
@@ -1861,19 +1866,19 @@
         row("Raw reading", [ready || sensor.raw > 0 ? String(sensor.raw) : "--"]),
         row("Wet point", [String(sensor.calibration.adcMin)]),
         row("Dry point", [String(sensor.calibration.adcMax)]),
-        row("Target", percentParts(sensor.target, 1)),
-        row("Tolerance band", ["±" + sensor.deadband.toFixed(1), small("%")])
+        row("Target", percentParts(irrigation.moistureTarget, 1)),
+        row("Tolerance band", ["±" + irrigation.moistureDeadband.toFixed(1), small("%")])
       ]);
     }
 
-    function pumpPanel(pump) {
+    function pumpPanel(pump, irrigation) {
       return rows([
         row("Running for", pump.on ? timeParts(pump.currentRunTime) : noTime()),
         row("Idle for", pump.on ? noTime() : timeParts(pump.idleTime)),
-        row("Remaining wait", timeParts(pump.remainingWaitTime)),
-        row("Automatic watering", [pump.automatic ? "enabled" : "disabled"]),
-        row("Run length", timeParts(pump.duration)),
-        row("Wait between runs", timeParts(pump.waitTime)),
+        row("Remaining wait", timeParts(irrigation.remainingWaitTime)),
+        row("Automatic irrigation", [irrigation.automatic ? "enabled" : "disabled"]),
+        row("Run length", timeParts(irrigation.runLength)),
+        row("Wait between runs", timeParts(irrigation.waitTime)),
         row("Runs", [String(pump.runCount)]),
         row("Total run time", timeParts(pump.totalRunTime))
       ]);
@@ -1992,8 +1997,8 @@
     }
 
     function renderPanels(telemetry) {
-      panels.soil.replaceChildren(soilPanel(telemetry.sensor));
-      panels.pump.replaceChildren(pumpPanel(telemetry.pump));
+      panels.soil.replaceChildren(soilPanel(telemetry.sensor, telemetry.irrigation));
+      panels.pump.replaceChildren(pumpPanel(telemetry.pump, telemetry.irrigation));
       panels.device.replaceChildren(devicePanel(telemetry.device));
       panels.memory.replaceChildren(memoryPanel(telemetry.device));
       panels.faults.replaceChildren(faultsPanel(telemetry.faults));
@@ -2308,9 +2313,9 @@
     // ---- polling ----
 
     function render(telemetry) {
-      applyState(telemetry.sensor);
-      renderSensor(telemetry.sensor, telemetry.pump, telemetry.device.uptime);
-      renderPump(telemetry.pump, telemetry.sensor);
+      applyState(telemetry.sensor, telemetry.irrigation);
+      renderSensor(telemetry.sensor, telemetry.pump, telemetry.irrigation, telemetry.device.uptime);
+      renderPump(telemetry.pump, telemetry.sensor, telemetry.irrigation);
       renderFaults(telemetry.faults);
       renderDevice(telemetry.device);
       renderPanels(telemetry);

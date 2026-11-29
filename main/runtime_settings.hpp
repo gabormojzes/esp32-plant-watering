@@ -12,32 +12,32 @@
 class RuntimeSettings {
 public:
     struct Config {
-        float sensor_target;
-        float sensor_deadband;
+        float moisture_target;
+        float moisture_deadband;
         SensorCalibration sensor_calibration;
-        std::int64_t pump_duration_us;
-        std::int64_t pump_wait_time_us;
-        bool pump_automatic;
+        std::int64_t irrigation_run_length_us;
+        std::int64_t irrigation_wait_time_us;
+        bool automatic_irrigation;
 
         bool operator==(const Config&) const = default;
     };
 
     explicit RuntimeSettings(const Config& config)
-        : sensor_target_{config.sensor_target},
-          sensor_deadband_{config.sensor_deadband},
+        : moisture_target_{config.moisture_target},
+          moisture_deadband_{config.moisture_deadband},
           sensor_calibration_{config.sensor_calibration},
-          pump_duration_us_{config.pump_duration_us},
-          pump_wait_time_us_{config.pump_wait_time_us},
-          pump_automatic_{config.pump_automatic} {}
+          irrigation_run_length_us_{config.irrigation_run_length_us},
+          irrigation_wait_time_us_{config.irrigation_wait_time_us},
+          automatic_irrigation_{config.automatic_irrigation} {}
 
     // Target and deadband bound each other and are set as one, because a pair
     // that is valid together can be refused when its halves land one at a time.
-    [[nodiscard]] bool set_sensor_band(float sensor_target, float sensor_deadband) {
-        if (!settings_rules::is_valid_sensor_band(sensor_target, sensor_deadband)) {
+    [[nodiscard]] bool set_moisture_band(float moisture_target, float moisture_deadband) {
+        if (!settings_rules::is_valid_moisture_band(moisture_target, moisture_deadband)) {
             return false;
         }
-        sensor_target_ = sensor_target;
-        sensor_deadband_ = sensor_deadband;
+        moisture_target_ = moisture_target;
+        moisture_deadband_ = moisture_deadband;
         return true;
     }
 
@@ -51,68 +51,68 @@ public:
         return true;
     }
 
-    [[nodiscard]] bool set_pump_duration(std::int64_t pump_duration_us) {
-        if (!settings_rules::is_valid_pump_duration(pump_duration_us)) {
+    [[nodiscard]] bool set_irrigation_run_length(std::int64_t irrigation_run_length_us) {
+        if (!settings_rules::is_valid_irrigation_run_length(irrigation_run_length_us)) {
             return false;
         }
-        pump_duration_us_ = pump_duration_us;
+        irrigation_run_length_us_ = irrigation_run_length_us;
         return true;
     }
 
-    [[nodiscard]] bool set_pump_wait_time(std::int64_t pump_wait_time_us) {
-        if (!settings_rules::is_valid_pump_wait_time(pump_wait_time_us)) {
+    [[nodiscard]] bool set_irrigation_wait_time(std::int64_t irrigation_wait_time_us) {
+        if (!settings_rules::is_valid_irrigation_wait_time(irrigation_wait_time_us)) {
             return false;
         }
-        pump_wait_time_us_ = pump_wait_time_us;
+        irrigation_wait_time_us_ = irrigation_wait_time_us;
         return true;
     }
 
     // Either value is valid, which leaves nothing to refuse.
-    void set_pump_automatic(bool pump_automatic) {
-        pump_automatic_ = pump_automatic;
+    void set_automatic_irrigation(bool automatic_irrigation) {
+        automatic_irrigation_ = automatic_irrigation;
     }
 
-    float sensor_target() const {
-        return sensor_target_;
+    float moisture_target() const {
+        return moisture_target_;
     }
 
-    float sensor_deadband() const {
-        return sensor_deadband_;
+    float moisture_deadband() const {
+        return moisture_deadband_;
     }
 
     SensorCalibration sensor_calibration() const {
         return sensor_calibration_;
     }
 
-    std::int64_t pump_duration() const {
-        return pump_duration_us_;
+    std::int64_t irrigation_run_length() const {
+        return irrigation_run_length_us_;
     }
 
-    std::int64_t pump_wait_time() const {
-        return pump_wait_time_us_;
+    std::int64_t irrigation_wait_time() const {
+        return irrigation_wait_time_us_;
     }
 
-    bool pump_automatic() const {
-        return pump_automatic_;
+    bool automatic_irrigation() const {
+        return automatic_irrigation_;
     }
 
     // Every value in use, in the shape the class is seeded from
     Config config() const {
         return {
-            .sensor_target = sensor_target_,
-            .sensor_deadband = sensor_deadband_,
+            .moisture_target = moisture_target_,
+            .moisture_deadband = moisture_deadband_,
             .sensor_calibration = sensor_calibration_,
-            .pump_duration_us = pump_duration_us_,
-            .pump_wait_time_us = pump_wait_time_us_,
-            .pump_automatic = pump_automatic_,
+            .irrigation_run_length_us = irrigation_run_length_us_,
+            .irrigation_wait_time_us = irrigation_wait_time_us_,
+            .automatic_irrigation = automatic_irrigation_,
         };
     }
 
 private:
-    float sensor_target_{0.0f};
-    float sensor_deadband_{0.0f};
+    float moisture_target_{0.0f};
+    float moisture_deadband_{0.0f};
     SensorCalibration sensor_calibration_{};
-    std::int64_t pump_duration_us_{0};
-    std::int64_t pump_wait_time_us_{0};
-    bool pump_automatic_{false};
+    std::int64_t irrigation_run_length_us_{0};
+    std::int64_t irrigation_wait_time_us_{0};
+    bool automatic_irrigation_{false};
 };

@@ -19,11 +19,11 @@ public:
     static std::optional<PumpRequest> pump_request(const Command& command);
 
 private:
-    void apply_sensor_band(const Command::Sensor& sensor);
+    void apply_moisture_band(const Command::Irrigation& irrigation);
     void apply_sensor_calibration(const Command::Sensor::Calibration& calibration);
-    void apply_pump_duration(std::optional<double> pump_duration_s);
-    void apply_pump_wait_time(std::optional<double> pump_wait_time_s);
-    void apply_pump_automatic(std::optional<bool> pump_automatic);
+    void apply_irrigation_run_length(std::optional<double> irrigation_run_length_s);
+    void apply_irrigation_wait_time(std::optional<double> irrigation_wait_time_s);
+    void apply_automatic_irrigation(std::optional<bool> automatic_irrigation);
 
     RuntimeSettings& runtime_settings_;
 };

@@ -59,8 +59,8 @@ TEST_CASE("a posted command is polled back decoded") {
 
     const std::optional<Command> command{fixture.transport.poll()};
     REQUIRE(command);
-    REQUIRE(command->sensor.target);
-    CHECK(*command->sensor.target == doctest::Approx(42.0));
+    REQUIRE(command->irrigation.moisture_target);
+    CHECK(*command->irrigation.moisture_target == doctest::Approx(42.0));
 }
 
 TEST_CASE("a posted payload the format cannot read is skipped") {
@@ -71,8 +71,8 @@ TEST_CASE("a posted payload the format cannot read is skipped") {
 
     const std::optional<Command> command{fixture.transport.poll()};
     REQUIRE(command);
-    REQUIRE(command->sensor.target);
-    CHECK(*command->sensor.target == doctest::Approx(17.0));
+    REQUIRE(command->irrigation.moisture_target);
+    CHECK(*command->irrigation.moisture_target == doctest::Approx(17.0));
 }
 
 TEST_CASE("a post in another media type than the format's is refused") {

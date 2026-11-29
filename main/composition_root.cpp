@@ -74,9 +74,15 @@ namespace {
 constexpr std::int64_t TELEMETRY_INTERVAL_US{
     static_cast<std::int64_t>(config::TELEMETRY_INTERVAL_S * constants::US_PER_S)
 };
-constexpr std::int64_t PUMP_DURATION_US{config::PUMP_DURATION_S * constants::US_PER_S};
-constexpr std::int64_t PUMP_WAIT_TIME_US{config::PUMP_WAIT_TIME_S * constants::US_PER_S};
-constexpr std::int64_t PUMP_BOOT_LOCKOUT_US{config::PUMP_BOOT_LOCKOUT_S * constants::US_PER_S};
+constexpr std::int64_t IRRIGATION_RUN_LENGTH_US{
+    config::IRRIGATION_RUN_LENGTH_S * constants::US_PER_S
+};
+constexpr std::int64_t IRRIGATION_WAIT_TIME_US{
+    config::IRRIGATION_WAIT_TIME_S * constants::US_PER_S
+};
+constexpr std::int64_t IRRIGATION_BOOT_LOCKOUT_US{
+    config::IRRIGATION_BOOT_LOCKOUT_S * constants::US_PER_S
+};
 
 constexpr AdcReader::Config ADC_READER_CONFIG{
     .unit = config::SENSOR_ADC_UNIT,
@@ -170,7 +176,7 @@ constexpr IrrigationPolicy::Config IRRIGATION_POLICY_CONFIG{
 };
 
 constexpr IrrigationController::Config IRRIGATION_CONTROLLER_CONFIG{
-    .boot_lockout_us = PUMP_BOOT_LOCKOUT_US,
+    .boot_lockout_us = IRRIGATION_BOOT_LOCKOUT_US,
 };
 
 constexpr bool RUNS_MESSAGING{!config::MESSAGING.empty()};
@@ -416,18 +422,18 @@ static_assert(
 // into a state no command could restate. A command is rounded to a tenth on the
 // way in. A default is not, and must already be one.
 static_assert(
-    settings_rules::is_valid_percent(config::SENSOR_TARGET) &&
-        settings_rules::is_valid_percent(config::SENSOR_DEADBAND) &&
-        settings_rules::is_valid_sensor_band(config::SENSOR_TARGET, config::SENSOR_DEADBAND),
-    "SENSOR_TARGET and SENSOR_DEADBAND must be tenths, with target +/- deadband within 0..100"
+    settings_rules::is_valid_percent(config::MOISTURE_TARGET) &&
+        settings_rules::is_valid_percent(config::MOISTURE_DEADBAND) &&
+        settings_rules::is_valid_moisture_band(config::MOISTURE_TARGET, config::MOISTURE_DEADBAND),
+    "MOISTURE_TARGET and MOISTURE_DEADBAND must be tenths, with target +/- deadband within 0..100"
 );
 static_assert(
-    settings_rules::is_valid_pump_duration(PUMP_DURATION_US),
-    "PUMP_DURATION_S is outside what a command may set"
+    settings_rules::is_valid_irrigation_run_length(IRRIGATION_RUN_LENGTH_US),
+    "IRRIGATION_RUN_LENGTH_S is outside what a command may set"
 );
 static_assert(
-    settings_rules::is_valid_pump_wait_time(PUMP_WAIT_TIME_US),
-    "PUMP_WAIT_TIME_S is outside what a command may set"
+    settings_rules::is_valid_irrigation_wait_time(IRRIGATION_WAIT_TIME_US),
+    "IRRIGATION_WAIT_TIME_S is outside what a command may set"
 );
 
 static_assert(config::SENSOR_ADC_UNIT < SOC_ADC_PERIPH_NUM, "SENSOR_ADC_UNIT is not on this chip");
@@ -455,8 +461,9 @@ static_assert(
 // A negative lockout would leave the first automatic run ungated, and one past the
 // longest wait would hold the pump back longer than any setting can.
 static_assert(
-    PUMP_BOOT_LOCKOUT_US >= 0 && PUMP_BOOT_LOCKOUT_US <= settings_rules::MAX_PUMP_WAIT_TIME_US,
-    "PUMP_BOOT_LOCKOUT_S must not be negative or past the longest wait"
+    IRRIGATION_BOOT_LOCKOUT_US >= 0 &&
+        IRRIGATION_BOOT_LOCKOUT_US <= settings_rules::MAX_IRRIGATION_WAIT_TIME_US,
+    "IRRIGATION_BOOT_LOCKOUT_S must not be negative or past the longest wait"
 );
 
 #ifndef SOC_WIFI_SUPPORTED
@@ -513,12 +520,12 @@ static_assert(
 );
 
 constexpr RuntimeSettings::Config RUNTIME_SETTINGS_CONFIG{
-    .sensor_target = config::SENSOR_TARGET,
-    .sensor_deadband = config::SENSOR_DEADBAND,
+    .moisture_target = config::MOISTURE_TARGET,
+    .moisture_deadband = config::MOISTURE_DEADBAND,
     .sensor_calibration = SENSOR_CALIBRATION,
-    .pump_duration_us = PUMP_DURATION_US,
-    .pump_wait_time_us = PUMP_WAIT_TIME_US,
-    .pump_automatic = config::PUMP_AUTOMATIC,
+    .irrigation_run_length_us = IRRIGATION_RUN_LENGTH_US,
+    .irrigation_wait_time_us = IRRIGATION_WAIT_TIME_US,
+    .automatic_irrigation = config::AUTOMATIC_IRRIGATION,
 };
 
 constexpr RuntimeSettingsStore::Config RUNTIME_SETTINGS_STORE_CONFIG{

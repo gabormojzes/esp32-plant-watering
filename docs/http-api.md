@@ -94,7 +94,7 @@ preflight. A command looks like this:
 
 ```bash
 curl -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' \
-  -d '{"pump":{"duration":60}}' http://<device-ip>/api/command
+  -d '{"irrigation":{"runLength":60}}' http://<device-ip>/api/command
 ```
 
 `/login` claims no preflight at all, and no sharing headers, since a login is only ever offered by

@@ -14,7 +14,7 @@ namespace {
 
 Command command_for(double target) {
     Command command{};
-    command.sensor.target = target;
+    command.irrigation.moisture_target = target;
     return command;
 }
 
@@ -113,11 +113,11 @@ TEST_CASE("polls take from the transports in list order") {
 
     const std::optional<Command> earlier{group.poll()};
     REQUIRE(earlier);
-    CHECK(earlier->sensor.target == 10.0);
+    CHECK(earlier->irrigation.moisture_target == 10.0);
 
     const std::optional<Command> later{group.poll()};
     REQUIRE(later);
-    CHECK(later->sensor.target == 20.0);
+    CHECK(later->irrigation.moisture_target == 20.0);
 
     CHECK_FALSE(group.poll());
 }
@@ -132,5 +132,5 @@ TEST_CASE("a transport with nothing pending is skipped") {
     const std::optional<Command> command{group.poll()};
 
     REQUIRE(command);
-    CHECK(command->sensor.target == 30.0);
+    CHECK(command->irrigation.moisture_target == 30.0);
 }

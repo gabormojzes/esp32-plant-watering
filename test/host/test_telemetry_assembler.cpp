@@ -21,12 +21,12 @@ TEST_CASE(
     "heap and the uptime into one document"
 ) {
     const RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = 55.5f,
-        .sensor_deadband = 0.5f,
+        .moisture_target = 55.5f,
+        .moisture_deadband = 0.5f,
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
-        .pump_duration_us = 5 * US_PER_S,
-        .pump_wait_time_us = 60 * US_PER_S,
-        .pump_automatic = true
+        .irrigation_run_length_us = 5 * US_PER_S,
+        .irrigation_wait_time_us = 60 * US_PER_S,
+        .automatic_irrigation = true
     }};
     TelemetryAssembler assembler{
         "test-device", "1.0.0", "b6c3172ee", "esp32c6", "v0.1", "panic", true
@@ -122,12 +122,12 @@ TEST_CASE(
     CHECK(telemetry.device.messaging.mqtt->connected);
     CHECK(telemetry.device.messaging.mqtt->reconnects == 4);
     // From the runtime settings
-    CHECK(telemetry.sensor.target == doctest::Approx(55.5f));
-    CHECK(telemetry.sensor.deadband == doctest::Approx(0.5f));
+    CHECK(telemetry.irrigation.moisture_target == doctest::Approx(55.5f));
+    CHECK(telemetry.irrigation.moisture_deadband == doctest::Approx(0.5f));
     CHECK(telemetry.sensor.calibration.adc_min == 1200);
     CHECK(telemetry.sensor.calibration.adc_max == 2900);
-    CHECK(telemetry.pump.duration_s == 5);
-    CHECK(telemetry.pump.wait_time_s == 60);
+    CHECK(telemetry.irrigation.run_length_s == 5);
+    CHECK(telemetry.irrigation.wait_time_s == 60);
     // From the sensor snapshot
     CHECK(telemetry.sensor.latest == doctest::Approx(40.25f));
     CHECK(telemetry.sensor.smoothed == doctest::Approx(42.0f));
@@ -141,18 +141,18 @@ TEST_CASE(
     CHECK(telemetry.pump.run_count == 3);
     CHECK(telemetry.pump.current_run_time_s == 4);
     CHECK(telemetry.pump.idle_time_s == 9);
-    CHECK(telemetry.pump.remaining_wait_time_s == 30);
+    CHECK(telemetry.irrigation.remaining_wait_time_s == 30);
     CHECK(telemetry.pump.total_run_time_s == 12);
 }
 
 TEST_CASE("without WiFi the network info carries nothing") {
     const RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = 50.0f,
-        .sensor_deadband = 0.0f,
+        .moisture_target = 50.0f,
+        .moisture_deadband = 0.0f,
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
-        .pump_duration_us = US_PER_S,
-        .pump_wait_time_us = 0,
-        .pump_automatic = true
+        .irrigation_run_length_us = US_PER_S,
+        .irrigation_wait_time_us = 0,
+        .automatic_irrigation = true
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
@@ -163,12 +163,12 @@ TEST_CASE("without WiFi the network info carries nothing") {
 
 TEST_CASE("a station not yet joined carries no address, access point or reading") {
     const RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = 50.0f,
-        .sensor_deadband = 0.0f,
+        .moisture_target = 50.0f,
+        .moisture_deadband = 0.0f,
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
-        .pump_duration_us = US_PER_S,
-        .pump_wait_time_us = 0,
-        .pump_automatic = true
+        .irrigation_run_length_us = US_PER_S,
+        .irrigation_wait_time_us = 0,
+        .automatic_irrigation = true
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
     const NetworkInfo network_info{
@@ -204,12 +204,12 @@ TEST_CASE("a station not yet joined carries no address, access point or reading"
 
 TEST_CASE("without MQTT the messaging info carries nothing") {
     const RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = 50.0f,
-        .sensor_deadband = 0.0f,
+        .moisture_target = 50.0f,
+        .moisture_deadband = 0.0f,
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
-        .pump_duration_us = US_PER_S,
-        .pump_wait_time_us = 0,
-        .pump_automatic = true
+        .irrigation_run_length_us = US_PER_S,
+        .irrigation_wait_time_us = 0,
+        .automatic_irrigation = true
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
@@ -219,12 +219,12 @@ TEST_CASE("without MQTT the messaging info carries nothing") {
 
 TEST_CASE("PSRAM in the heap is carried beside the internal RAM") {
     const RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = 50.0f,
-        .sensor_deadband = 0.0f,
+        .moisture_target = 50.0f,
+        .moisture_deadband = 0.0f,
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
-        .pump_duration_us = US_PER_S,
-        .pump_wait_time_us = 0,
-        .pump_automatic = true
+        .irrigation_run_length_us = US_PER_S,
+        .irrigation_wait_time_us = 0,
+        .automatic_irrigation = true
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
     const HeapInfo heap_info{
@@ -252,12 +252,12 @@ TEST_CASE("PSRAM in the heap is carried beside the internal RAM") {
 
 TEST_CASE("assemble carries the health each subsystem reports") {
     const RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = 50.0f,
-        .sensor_deadband = 0.0f,
+        .moisture_target = 50.0f,
+        .moisture_deadband = 0.0f,
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
-        .pump_duration_us = US_PER_S,
-        .pump_wait_time_us = 0,
-        .pump_automatic = true
+        .irrigation_run_length_us = US_PER_S,
+        .irrigation_wait_time_us = 0,
+        .automatic_irrigation = true
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
@@ -275,12 +275,12 @@ TEST_CASE("assemble carries the health each subsystem reports") {
 
 TEST_CASE("assemble copies the raised faults, code and flag only") {
     const RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = 50.0f,
-        .sensor_deadband = 0.0f,
+        .moisture_target = 50.0f,
+        .moisture_deadband = 0.0f,
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
-        .pump_duration_us = US_PER_S,
-        .pump_wait_time_us = 0,
-        .pump_automatic = true
+        .irrigation_run_length_us = US_PER_S,
+        .irrigation_wait_time_us = 0,
+        .automatic_irrigation = true
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
@@ -304,12 +304,12 @@ TEST_CASE("assemble copies the raised faults, code and flag only") {
 
 TEST_CASE("each document carries the next sequence number, starting at 1") {
     const RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = 50.0f,
-        .sensor_deadband = 0.0f,
+        .moisture_target = 50.0f,
+        .moisture_deadband = 0.0f,
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
-        .pump_duration_us = US_PER_S,
-        .pump_wait_time_us = 0,
-        .pump_automatic = true
+        .irrigation_run_length_us = US_PER_S,
+        .irrigation_wait_time_us = 0,
+        .automatic_irrigation = true
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
@@ -320,12 +320,12 @@ TEST_CASE("each document carries the next sequence number, starting at 1") {
 
 TEST_CASE("a document with no faults carries an empty list") {
     const RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = 50.0f,
-        .sensor_deadband = 0.0f,
+        .moisture_target = 50.0f,
+        .moisture_deadband = 0.0f,
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
-        .pump_duration_us = US_PER_S,
-        .pump_wait_time_us = 0,
-        .pump_automatic = true
+        .irrigation_run_length_us = US_PER_S,
+        .irrigation_wait_time_us = 0,
+        .automatic_irrigation = true
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
@@ -334,12 +334,12 @@ TEST_CASE("a document with no faults carries an empty list") {
 
 TEST_CASE("a span longer than a frame holds is cut to what fits") {
     const RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = 50.0f,
-        .sensor_deadband = 0.0f,
+        .moisture_target = 50.0f,
+        .moisture_deadband = 0.0f,
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
-        .pump_duration_us = US_PER_S,
-        .pump_wait_time_us = 0,
-        .pump_automatic = true
+        .irrigation_run_length_us = US_PER_S,
+        .irrigation_wait_time_us = 0,
+        .automatic_irrigation = true
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
 
@@ -355,12 +355,12 @@ TEST_CASE("assemble floors part seconds, but ceils the remaining wait time") {
     // Two and a half seconds, for every time the frame carries
     constexpr std::int64_t span_us{(5 * US_PER_S) / 2};
     const RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = 50.0f,
-        .sensor_deadband = 0.0f,
+        .moisture_target = 50.0f,
+        .moisture_deadband = 0.0f,
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
-        .pump_duration_us = span_us,
-        .pump_wait_time_us = span_us,
-        .pump_automatic = true
+        .irrigation_run_length_us = span_us,
+        .irrigation_wait_time_us = span_us,
+        .automatic_irrigation = true
     }};
     TelemetryAssembler assembler{"", "", "", "", "", "", false};
     const IrrigationState irrigation_state{
@@ -377,9 +377,9 @@ TEST_CASE("assemble floors part seconds, but ceils the remaining wait time") {
     CHECK(telemetry.device.uptime_s == 2);
     CHECK(telemetry.pump.current_run_time_s == 2);
     CHECK(telemetry.pump.idle_time_s == 2);
-    CHECK(telemetry.pump.duration_s == 2);
-    CHECK(telemetry.pump.wait_time_s == 2);
+    CHECK(telemetry.irrigation.run_length_s == 2);
+    CHECK(telemetry.irrigation.wait_time_s == 2);
     CHECK(telemetry.pump.total_run_time_s == 2);
     // Reads 0 only once the pump is eligible, never a second early.
-    CHECK(telemetry.pump.remaining_wait_time_s == 3);
+    CHECK(telemetry.irrigation.remaining_wait_time_s == 3);
 }

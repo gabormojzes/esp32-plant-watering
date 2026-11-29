@@ -47,8 +47,8 @@ TEST_CASE("a payload that decodes becomes the command") {
     const std::optional<Command> command{next_command(source, format, payload)};
 
     REQUIRE(command);
-    REQUIRE(command->sensor.target);
-    CHECK(*command->sensor.target == doctest::Approx(42.0));
+    REQUIRE(command->irrigation.moisture_target);
+    CHECK(*command->irrigation.moisture_target == doctest::Approx(42.0));
 }
 
 TEST_CASE("an undecodable payload is skipped for the next one") {
@@ -61,8 +61,8 @@ TEST_CASE("an undecodable payload is skipped for the next one") {
     const std::optional<Command> command{next_command(source, format, payload)};
 
     REQUIRE(command);
-    REQUIRE(command->sensor.target);
-    CHECK(*command->sensor.target == doctest::Approx(30.0));
+    REQUIRE(command->irrigation.moisture_target);
+    CHECK(*command->irrigation.moisture_target == doctest::Approx(30.0));
 }
 
 TEST_CASE("payloads after the command stay with the source") {

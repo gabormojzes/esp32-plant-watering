@@ -12,19 +12,23 @@ struct Command {
             std::optional<double> adc_max;
         };
 
-        std::optional<double> target;
-        std::optional<double> deadband;
         Calibration calibration{};
     };
 
-    struct Pump {
-        std::optional<double> duration_s;
-        std::optional<double> wait_time_s;
+    struct Irrigation {
+        std::optional<double> moisture_target;
+        std::optional<double> moisture_deadband;
         std::optional<bool> automatic;
+        std::optional<double> run_length_s;
+        std::optional<double> wait_time_s;
+    };
+
+    struct Pump {
         std::optional<bool> run;
         std::optional<bool> stop;
     };
 
     Sensor sensor{};
+    Irrigation irrigation{};
     Pump pump{};
 };

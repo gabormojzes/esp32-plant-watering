@@ -29,7 +29,7 @@ private:
         const IrrigationState& irrigation_state,
         std::int64_t now_us
     ) const;
-    bool duration_reached(const IrrigationState& irrigation_state) const;
+    bool run_length_reached(const IrrigationState& irrigation_state) const;
     // The band around the target keeps a reading near it from toggling the run
     bool demands(const SensorSnapshot& sensor_snapshot) const;
     bool demand_met(const SensorSnapshot& sensor_snapshot) const;

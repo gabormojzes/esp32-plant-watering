@@ -32,12 +32,12 @@ std::string_view text_of(const Payload& payload) {
 
 TEST_CASE("a running device's frame carries every field in wire units") {
     const RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = 55.5f,
-        .sensor_deadband = 0.5f,
+        .moisture_target = 55.5f,
+        .moisture_deadband = 0.5f,
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
-        .pump_duration_us = 5 * US_PER_S,
-        .pump_wait_time_us = 60 * US_PER_S,
-        .pump_automatic = true
+        .irrigation_run_length_us = 5 * US_PER_S,
+        .irrigation_wait_time_us = 60 * US_PER_S,
+        .automatic_irrigation = true
     }};
     TelemetryAssembler assembler{
         "test-device", "1.0.0", "b6c3172ee", "esp32c6", "v0.1", "panic", true
@@ -88,23 +88,24 @@ TEST_CASE("a running device's frame carries every field in wire units") {
         R"("network":{"wifi":{"mode":"sta","channel":6,"station":{"mac":"00:00:5e:00:53:af",)"
         R"("bssid":"00:00:5e:00:53:01","rssi":-67,"reconnects":2,"ipv4":"192.168.1.5"}}},)"
         R"("messaging":{"mqtt":{"connected":true,"reconnects":4}}},)"
-        R"("sensor":{"target":55.50,"deadband":0.50,"calibration":{"adcMin":1200,"adcMax":2900},)"
+        R"("sensor":{"calibration":{"adcMin":1200,"adcMax":2900},)"
         R"("latest":40.25,"smoothed":42.00,"raw":1234,)"
         R"("ready":true,"faulted":false},)"
-        R"("pump":{"runCount":3,"on":true,"currentRunTime":4,"idleTime":9,"automatic":true,"duration":5,)"
-        R"("waitTime":60,"remainingWaitTime":30,"totalRunTime":12,"faulted":false},)"
+        R"("pump":{"runCount":3,"on":true,"currentRunTime":4,"idleTime":9,"totalRunTime":12,"faulted":false},)"
+        R"("irrigation":{"moistureTarget":55.50,"moistureDeadband":0.50,"automatic":true,"runLength":5,)"
+        R"("waitTime":60,"remainingWaitTime":30},)"
         R"("faults":[]})"
     );
 }
 
 TEST_CASE("a broken device's frame carries its faults and rounds part seconds") {
     const RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = 50.0f,
-        .sensor_deadband = 0.0f,
+        .moisture_target = 50.0f,
+        .moisture_deadband = 0.0f,
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
-        .pump_duration_us = 1500 * US_PER_MS,
-        .pump_wait_time_us = 0,
-        .pump_automatic = true
+        .irrigation_run_length_us = 1500 * US_PER_MS,
+        .irrigation_wait_time_us = 0,
+        .automatic_irrigation = true
     }};
     TelemetryAssembler assembler{"d", "2", "0123abcde", "esp32", "v3.1", "brownout", false};
     const std::array<FaultEntry, 2> faults{{
@@ -135,11 +136,12 @@ TEST_CASE("a broken device's frame carries its faults and rounds part seconds") 
         R"("chip":{"model":"esp32","revision":"v3.1","temperature":null},)"
         R"("heap":{"internal":{"total":0,"free":0,"minFree":0,"largestFreeBlock":0,"freeBlocks":0},"psram":null},)"
         R"("network":{},"messaging":{}},)"
-        R"("sensor":{"target":50.00,"deadband":0.00,"calibration":{"adcMin":1200,"adcMax":2900},)"
+        R"("sensor":{"calibration":{"adcMin":1200,"adcMax":2900},)"
         R"("latest":0.00,"smoothed":0.00,"raw":0,)"
         R"("ready":false,"faulted":true},)"
-        R"("pump":{"runCount":0,"on":false,"currentRunTime":0,"idleTime":2,"automatic":true,"duration":1,)"
-        R"("waitTime":0,"remainingWaitTime":1,"totalRunTime":3,"faulted":true},)"
+        R"("pump":{"runCount":0,"on":false,"currentRunTime":0,"idleTime":2,"totalRunTime":3,"faulted":true},)"
+        R"("irrigation":{"moistureTarget":50.00,"moistureDeadband":0.00,"automatic":true,"runLength":1,)"
+        R"("waitTime":0,"remainingWaitTime":1},)"
         R"("faults":[{"code":"ETST01","active":true},{"code":"WTST01","active":false}]})"
     );
 }
@@ -148,12 +150,12 @@ TEST_CASE(
     "an access point's frame carries its clients and address beside a station still looking"
 ) {
     const RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = 50.0f,
-        .sensor_deadband = 0.0f,
+        .moisture_target = 50.0f,
+        .moisture_deadband = 0.0f,
         .sensor_calibration = {.adc_min = 1200, .adc_max = 2900},
-        .pump_duration_us = US_PER_S,
-        .pump_wait_time_us = 0,
-        .pump_automatic = true
+        .irrigation_run_length_us = US_PER_S,
+        .irrigation_wait_time_us = 0,
+        .automatic_irrigation = true
     }};
     TelemetryAssembler assembler{"d", "2", "0123abcde", "esp32s3", "v0.2", "powerOn", false};
     const Telemetry telemetry{assembler.assemble(
@@ -196,11 +198,12 @@ TEST_CASE(
         R"("bssid":null,"rssi":null,"reconnects":0,"ipv4":null},)"
         R"("accessPoint":{"clients":0,"ipv4":"192.168.4.1"}}},)"
         R"("messaging":{"mqtt":{"connected":false,"reconnects":0}}},)"
-        R"("sensor":{"target":50.00,"deadband":0.00,"calibration":{"adcMin":1200,"adcMax":2900},)"
+        R"("sensor":{"calibration":{"adcMin":1200,"adcMax":2900},)"
         R"("latest":0.00,"smoothed":0.00,"raw":0,)"
         R"("ready":false,"faulted":false},)"
-        R"("pump":{"runCount":0,"on":false,"currentRunTime":0,"idleTime":0,"automatic":true,"duration":1,)"
-        R"("waitTime":0,"remainingWaitTime":0,"totalRunTime":0,"faulted":false},)"
+        R"("pump":{"runCount":0,"on":false,"currentRunTime":0,"idleTime":0,"totalRunTime":0,"faulted":false},)"
+        R"("irrigation":{"moistureTarget":50.00,"moistureDeadband":0.00,"automatic":true,"runLength":1,)"
+        R"("waitTime":0,"remainingWaitTime":0},)"
         R"("faults":[]})"
     );
 }
@@ -233,14 +236,14 @@ TEST_CASE("the widest possible frame still fits the payload") {
         .free_blocks = widest_count,
     };
     const RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = 100.0f,
-        .sensor_deadband = 100.0f,
+        .moisture_target = 100.0f,
+        .moisture_deadband = 100.0f,
         .sensor_calibration =
             {.adc_min = std::numeric_limits<std::uint16_t>::max(),
              .adc_max = std::numeric_limits<std::uint16_t>::max()},
-        .pump_duration_us = widest_us,
-        .pump_wait_time_us = widest_us,
-        .pump_automatic = false,
+        .irrigation_run_length_us = widest_us,
+        .irrigation_wait_time_us = widest_us,
+        .automatic_irrigation = false,
     }};
     TelemetryAssembler assembler{
         widest_name.data(),

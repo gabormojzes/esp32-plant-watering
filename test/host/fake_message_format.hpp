@@ -45,7 +45,7 @@ struct FakeMessageFormat : MessageFormat {
             return std::nullopt;
         }
         Command command{};
-        command.sensor.target = static_cast<double>(target);
+        command.irrigation.moisture_target = static_cast<double>(target);
         return command;
     }
 

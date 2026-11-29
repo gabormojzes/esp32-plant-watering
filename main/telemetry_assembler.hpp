@@ -80,8 +80,6 @@ public:
                 },
             .sensor =
                 {
-                    .target = runtime_settings.sensor_target(),
-                    .deadband = runtime_settings.sensor_deadband(),
                     .calibration =
                         {
                             .adc_min = runtime_settings.sensor_calibration().adc_min,
@@ -93,22 +91,29 @@ public:
                     .ready = sensor_snapshot.ready,
                     .faulted = sensor_snapshot.faulted,
                 },
-            .pump = {
-                .run_count = irrigation_state.run_count,
-                .on = pump_snapshot.on,
-                .current_run_time_s =
-                    time_utils::to_seconds_floor(irrigation_state.current_run_time_us),
-                .idle_time_s = time_utils::to_seconds_floor(irrigation_state.idle_time_us),
-                .automatic = runtime_settings.pump_automatic(),
-                .duration_s = time_utils::to_seconds_floor(runtime_settings.pump_duration()),
-                .wait_time_s = time_utils::to_seconds_floor(runtime_settings.pump_wait_time()),
+            .pump =
+                {
+                    .run_count = irrigation_state.run_count,
+                    .on = pump_snapshot.on,
+                    .current_run_time_s =
+                        time_utils::to_seconds_floor(irrigation_state.current_run_time_us),
+                    .idle_time_s = time_utils::to_seconds_floor(irrigation_state.idle_time_us),
+                    .total_run_time_s =
+                        time_utils::to_seconds_floor(irrigation_state.total_run_time_us),
+                    .faulted = pump_snapshot.faulted,
+                },
+            .irrigation = {
+                .moisture_target = runtime_settings.moisture_target(),
+                .moisture_deadband = runtime_settings.moisture_deadband(),
+                .automatic = runtime_settings.automatic_irrigation(),
+                .run_length_s =
+                    time_utils::to_seconds_floor(runtime_settings.irrigation_run_length()),
+                .wait_time_s =
+                    time_utils::to_seconds_floor(runtime_settings.irrigation_wait_time()),
                 // Rounded up, which makes it read 0 exactly when the pump
                 // becomes eligible, never a second early.
                 .remaining_wait_time_s =
                     time_utils::to_seconds_ceil(irrigation_state.remaining_wait_time_us),
-                .total_run_time_s =
-                    time_utils::to_seconds_floor(irrigation_state.total_run_time_us),
-                .faulted = pump_snapshot.faulted,
             },
         };
         telemetry.fault_count = std::min(faults.size(), Telemetry::MAX_FAULTS);

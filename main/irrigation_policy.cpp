@@ -18,13 +18,13 @@ bool IrrigationPolicy::should_stop(
 }
 
 bool IrrigationPolicy::should_stop_manual_run(const IrrigationState& irrigation_state) const {
-    return duration_reached(irrigation_state);
+    return run_length_reached(irrigation_state);
 }
 
 bool IrrigationPolicy::permits_start(
     const SensorSnapshot& sensor_snapshot, std::int64_t now_us
 ) const {
-    return runtime_settings_.pump_automatic() && trusted(sensor_snapshot, now_us);
+    return runtime_settings_.automatic_irrigation() && trusted(sensor_snapshot, now_us);
 }
 
 bool IrrigationPolicy::tripped(
@@ -32,22 +32,22 @@ bool IrrigationPolicy::tripped(
     const IrrigationState& irrigation_state,
     std::int64_t now_us
 ) const {
-    return !runtime_settings_.pump_automatic() || !trusted(sensor_snapshot, now_us) ||
-           duration_reached(irrigation_state);
+    return !runtime_settings_.automatic_irrigation() || !trusted(sensor_snapshot, now_us) ||
+           run_length_reached(irrigation_state);
 }
 
-bool IrrigationPolicy::duration_reached(const IrrigationState& irrigation_state) const {
-    return irrigation_state.current_run_time_us >= runtime_settings_.pump_duration();
+bool IrrigationPolicy::run_length_reached(const IrrigationState& irrigation_state) const {
+    return irrigation_state.current_run_time_us >= runtime_settings_.irrigation_run_length();
 }
 
 bool IrrigationPolicy::demands(const SensorSnapshot& sensor_snapshot) const {
     return sensor_snapshot.smoothed <
-           runtime_settings_.sensor_target() - runtime_settings_.sensor_deadband();
+           runtime_settings_.moisture_target() - runtime_settings_.moisture_deadband();
 }
 
 bool IrrigationPolicy::demand_met(const SensorSnapshot& sensor_snapshot) const {
     return sensor_snapshot.smoothed >=
-           runtime_settings_.sensor_target() + runtime_settings_.sensor_deadband();
+           runtime_settings_.moisture_target() + runtime_settings_.moisture_deadband();
 }
 
 bool IrrigationPolicy::trusted(const SensorSnapshot& sensor_snapshot, std::int64_t now_us) const {

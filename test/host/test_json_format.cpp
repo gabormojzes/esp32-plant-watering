@@ -82,21 +82,21 @@ TEST_CASE("a command payload is decoded with its values as sent") {
     const MessageFormat& format{json};
 
     const std::optional<Command> command{
-        format.decode(make_payload(R"({"sensor":{"target":42.25},"pump":{"duration":7}})"))
+        format.decode(make_payload(R"({"irrigation":{"moistureTarget":42.25,"runLength":7}})"))
     };
 
     REQUIRE(command);
-    REQUIRE(command->sensor.target);
-    CHECK(*command->sensor.target == doctest::Approx(42.25));
-    REQUIRE(command->pump.duration_s);
-    CHECK(*command->pump.duration_s == doctest::Approx(7.0));
-    CHECK_FALSE(command->sensor.deadband);
-    CHECK_FALSE(command->pump.wait_time_s);
+    REQUIRE(command->irrigation.moisture_target);
+    CHECK(*command->irrigation.moisture_target == doctest::Approx(42.25));
+    REQUIRE(command->irrigation.run_length_s);
+    CHECK(*command->irrigation.run_length_s == doctest::Approx(7.0));
+    CHECK_FALSE(command->irrigation.moisture_deadband);
+    CHECK_FALSE(command->irrigation.wait_time_s);
 }
 
 TEST_CASE("a payload that is not JSON yields no command") {
     const JsonFormat json{};
     const MessageFormat& format{json};
 
-    CHECK_FALSE(format.decode(make_payload("pump.duration=7")));
+    CHECK_FALSE(format.decode(make_payload("irrigation.runLength=7")));
 }

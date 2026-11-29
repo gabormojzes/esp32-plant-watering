@@ -9,7 +9,7 @@ namespace {
 
 constexpr float TARGET{50.0f};
 constexpr float DEADBAND{5.0f};
-constexpr std::int64_t DURATION_US{1000};
+constexpr std::int64_t RUN_LENGTH_US{1000};
 constexpr std::int64_t MAX_AGE_US{20000};
 // Within MAX_AGE_US of zero, which leaves a reading sampled at zero fresh
 constexpr std::int64_t NOW_US{1000};
@@ -28,17 +28,17 @@ constexpr SensorSnapshot NOT_READY{.smoothed = 40.0f, .ready = false};
 // A dry reading from a sensor whose latest burst gave nothing usable
 constexpr SensorSnapshot FAULTED{.smoothed = 40.0f, .ready = true, .faulted = true};
 
-// A run halfway through its duration
-constexpr IrrigationState MID_RUN{.current_run_time_us = DURATION_US / 2};
+// A run halfway through its run length
+constexpr IrrigationState MID_RUN{.current_run_time_us = RUN_LENGTH_US / 2};
 
 struct Fixture {
     RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = TARGET,
-        .sensor_deadband = DEADBAND,
+        .moisture_target = TARGET,
+        .moisture_deadband = DEADBAND,
         .sensor_calibration = {.adc_min = 0, .adc_max = 4095},
-        .pump_duration_us = DURATION_US,
-        .pump_wait_time_us = 0,
-        .pump_automatic = true,
+        .irrigation_run_length_us = RUN_LENGTH_US,
+        .irrigation_wait_time_us = 0,
+        .automatic_irrigation = true,
     }};
     IrrigationPolicy policy{
         runtime_settings, IrrigationPolicy::Config{.max_reading_age_us = MAX_AGE_US}
@@ -88,7 +88,7 @@ TEST_CASE("should_start starts on a reading exactly at the age limit") {
 TEST_CASE("should_start follows a band change") {
     Fixture fixture{};
     REQUIRE(
-        fixture.runtime_settings.set_sensor_band(30.0f, DEADBAND)
+        fixture.runtime_settings.set_moisture_band(30.0f, DEADBAND)
     );  // Below the dry reading -> no demand anymore
     CHECK_FALSE(fixture.policy.should_start(DRY, NOW_US));
 }
@@ -99,10 +99,12 @@ TEST_CASE("should_stop keeps a run going past the target until the band is clear
     CHECK(fixture.policy.should_stop(BAND_HIGH, MID_RUN, NOW_US));
 }
 
-TEST_CASE("should_stop keeps a dry run going until its duration is up") {
+TEST_CASE("should_stop keeps a dry run going until its run length is up") {
     const Fixture fixture{};
-    CHECK_FALSE(fixture.policy.should_stop(DRY, {.current_run_time_us = DURATION_US - 1}, NOW_US));
-    CHECK(fixture.policy.should_stop(DRY, {.current_run_time_us = DURATION_US}, NOW_US));
+    CHECK_FALSE(
+        fixture.policy.should_stop(DRY, {.current_run_time_us = RUN_LENGTH_US - 1}, NOW_US)
+    );
+    CHECK(fixture.policy.should_stop(DRY, {.current_run_time_us = RUN_LENGTH_US}, NOW_US));
 }
 
 TEST_CASE("should_stop ends a run on a reading that is not ready") {
@@ -121,15 +123,15 @@ TEST_CASE("should_stop ends a run on a reading that has aged out") {
     CHECK(fixture.policy.should_stop(aged, MID_RUN, MAX_AGE_US + 1));
 }
 
-TEST_CASE("should_start holds off while automatic watering is off") {
+TEST_CASE("should_start holds off while automatic irrigation is off") {
     Fixture fixture{};
-    fixture.runtime_settings.set_pump_automatic(false);
+    fixture.runtime_settings.set_automatic_irrigation(false);
     CHECK_FALSE(fixture.policy.should_start(DRY, NOW_US));
 }
 
-TEST_CASE("should_stop ends a run once automatic watering is turned off") {
+TEST_CASE("should_stop ends a run once automatic irrigation is turned off") {
     Fixture fixture{};
-    fixture.runtime_settings.set_pump_automatic(false);
+    fixture.runtime_settings.set_automatic_irrigation(false);
     CHECK(fixture.policy.should_stop(DRY, MID_RUN, NOW_US));
 }
 
@@ -137,12 +139,12 @@ TEST_CASE("should_stop_manual_run keeps a manual run going until its run length 
     const Fixture fixture{};
     CHECK_FALSE(fixture.policy.should_stop_manual_run(MID_RUN));
     CHECK(
-        fixture.policy.should_stop_manual_run(IrrigationState{.current_run_time_us = DURATION_US})
+        fixture.policy.should_stop_manual_run(IrrigationState{.current_run_time_us = RUN_LENGTH_US})
     );
 }
 
-TEST_CASE("should_stop_manual_run keeps a manual run going while automatic watering is off") {
+TEST_CASE("should_stop_manual_run keeps a manual run going while automatic irrigation is off") {
     Fixture fixture{};
-    fixture.runtime_settings.set_pump_automatic(false);
+    fixture.runtime_settings.set_automatic_irrigation(false);
     CHECK_FALSE(fixture.policy.should_stop_manual_run(MID_RUN));
 }

@@ -36,12 +36,12 @@ constexpr float TARGET{50.0f};
 constexpr float DEADBAND{5.0f};
 constexpr std::uint16_t ADC_MIN{1000};
 constexpr std::uint16_t ADC_MAX{3000};
-constexpr double DURATION_S{5.0};
-constexpr std::int64_t DURATION_US{5 * US_PER_S};
+constexpr double RUN_LENGTH_S{5.0};
+constexpr std::int64_t RUN_LENGTH_US{5 * US_PER_S};
 constexpr std::int64_t WAIT_TIME_US{60 * US_PER_S};
-// A duration a command sets, longer than the one in use
-constexpr double NEW_DURATION_S{20.0};
-constexpr std::int64_t NEW_DURATION_US{20 * US_PER_S};
+// A run length a command sets, longer than the one in use
+constexpr double NEW_RUN_LENGTH_S{20.0};
+constexpr std::int64_t NEW_RUN_LENGTH_US{20 * US_PER_S};
 constexpr float NEW_TARGET{40.0f};
 
 // The first tick of every case
@@ -84,15 +84,15 @@ private:
     std::size_t next_{0};
 };
 
-Command duration_command(double duration_s) {
+Command run_length_command(double run_length_s) {
     Command command{};
-    command.pump.duration_s = duration_s;
+    command.irrigation.run_length_s = run_length_s;
     return command;
 }
 
 Command target_command(double target) {
     Command command{};
-    command.sensor.target = target;
+    command.irrigation.moisture_target = target;
     return command;
 }
 
@@ -134,12 +134,12 @@ struct Fixture {
     FakeMessaging messaging{};
     FakeWebHost web_host{};
     RuntimeSettings runtime_settings{{
-        .sensor_target = TARGET,
-        .sensor_deadband = DEADBAND,
+        .moisture_target = TARGET,
+        .moisture_deadband = DEADBAND,
         .sensor_calibration = {.adc_min = ADC_MIN, .adc_max = ADC_MAX},
-        .pump_duration_us = DURATION_US,
-        .pump_wait_time_us = WAIT_TIME_US,
-        .pump_automatic = true,
+        .irrigation_run_length_us = RUN_LENGTH_US,
+        .irrigation_wait_time_us = WAIT_TIME_US,
+        .automatic_irrigation = true,
     }};
     RuntimeSettingsStore runtime_settings_store{runtime_settings, {.version = 1}};
     IrrigationPolicy irrigation_policy{runtime_settings, {.max_reading_age_us = 60 * US_PER_S}};
@@ -176,29 +176,29 @@ struct Fixture {
 TEST_CASE("a tick without a command changes nothing and writes nothing") {
     Fixture fixture{};
     fixture.application.tick(START_US);
-    CHECK(fixture.runtime_settings.pump_duration() == DURATION_US);
+    CHECK(fixture.runtime_settings.irrigation_run_length() == RUN_LENGTH_US);
     CHECK_FALSE(fixture.pump.is_on());
     CHECK(nvs_stub_commits == 0);
 }
 
 TEST_CASE("a setting a command changes is in use and stored within the tick") {
     Fixture fixture{};
-    fixture.messaging.queue(duration_command(NEW_DURATION_S));
+    fixture.messaging.queue(run_length_command(NEW_RUN_LENGTH_S));
     fixture.application.tick(START_US);
-    CHECK(fixture.runtime_settings.pump_duration() == NEW_DURATION_US);
+    CHECK(fixture.runtime_settings.irrigation_run_length() == NEW_RUN_LENGTH_US);
     CHECK(nvs_stub_commits > 0);
 }
 
 TEST_CASE("a command repeating the setting in use writes nothing") {
     Fixture fixture{};
-    fixture.messaging.queue(duration_command(DURATION_S));
+    fixture.messaging.queue(run_length_command(RUN_LENGTH_S));
     fixture.application.tick(START_US);
     CHECK(nvs_stub_commits == 0);
 }
 
 TEST_CASE("a stored setting is not written again by the ticks after it") {
     Fixture fixture{};
-    fixture.messaging.queue(duration_command(NEW_DURATION_S));
+    fixture.messaging.queue(run_length_command(NEW_RUN_LENGTH_S));
     fixture.application.tick(START_US);
     const int commits{nvs_stub_commits};
     fixture.application.tick(START_US + 1);
@@ -207,24 +207,24 @@ TEST_CASE("a stored setting is not written again by the ticks after it") {
 
 TEST_CASE("a refused setting changes nothing and writes nothing") {
     Fixture fixture{};
-    fixture.messaging.queue(duration_command(0.5));
+    fixture.messaging.queue(run_length_command(0.5));
     fixture.application.tick(START_US);
-    CHECK(fixture.runtime_settings.pump_duration() == DURATION_US);
+    CHECK(fixture.runtime_settings.irrigation_run_length() == RUN_LENGTH_US);
     CHECK(nvs_stub_commits == 0);
 }
 
 TEST_CASE("every command of a tick is applied, the ones after a change included") {
     Fixture fixture{};
-    fixture.messaging.queue(duration_command(NEW_DURATION_S));
+    fixture.messaging.queue(run_length_command(NEW_RUN_LENGTH_S));
     fixture.messaging.queue(target_command(NEW_TARGET));
     fixture.application.tick(START_US);
-    CHECK(fixture.runtime_settings.pump_duration() == NEW_DURATION_US);
-    CHECK(fixture.runtime_settings.sensor_target() == NEW_TARGET);
+    CHECK(fixture.runtime_settings.irrigation_run_length() == NEW_RUN_LENGTH_US);
+    CHECK(fixture.runtime_settings.moisture_target() == NEW_TARGET);
 }
 
 TEST_CASE("a change is stored when a later command of the tick changes nothing") {
     Fixture fixture{};
-    fixture.messaging.queue(duration_command(NEW_DURATION_S));
+    fixture.messaging.queue(run_length_command(NEW_RUN_LENGTH_S));
     fixture.messaging.queue(run_command());
     fixture.application.tick(START_US);
     CHECK(nvs_stub_commits > 0);
@@ -248,16 +248,16 @@ TEST_CASE("a stop request ends the run within the tick") {
     CHECK_FALSE(fixture.pump.is_on());
 }
 
-TEST_CASE("a run carried with a new duration lasts the new duration") {
+TEST_CASE("a run carried with a new run length lasts the new run length") {
     Fixture fixture{};
-    Command command{duration_command(NEW_DURATION_S)};
+    Command command{run_length_command(NEW_RUN_LENGTH_S)};
     command.pump.run = true;
     fixture.messaging.queue(command);
     fixture.application.tick(START_US);
     REQUIRE(fixture.pump.is_on());
-    fixture.application.tick(START_US + NEW_DURATION_US - 1);
+    fixture.application.tick(START_US + NEW_RUN_LENGTH_US - 1);
     CHECK(fixture.pump.is_on());
-    fixture.application.tick(START_US + NEW_DURATION_US);
+    fixture.application.tick(START_US + NEW_RUN_LENGTH_US);
     CHECK_FALSE(fixture.pump.is_on());
 }
 

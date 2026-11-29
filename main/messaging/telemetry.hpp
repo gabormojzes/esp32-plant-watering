@@ -88,8 +88,6 @@ struct Telemetry {
     };
 
     struct Sensor {
-        float target{0.0f};
-        float deadband{0.0f};
         Calibration calibration{};
         float latest{0.0f};
         float smoothed{0.0f};
@@ -103,12 +101,17 @@ struct Telemetry {
         bool on{false};
         std::int64_t current_run_time_s{0};
         std::int64_t idle_time_s{0};
-        bool automatic{false};
-        std::int64_t duration_s{0};
-        std::int64_t wait_time_s{0};
-        std::int64_t remaining_wait_time_s{0};
         std::int64_t total_run_time_s{0};
         bool faulted{false};
+    };
+
+    struct Irrigation {
+        float moisture_target{0.0f};
+        float moisture_deadband{0.0f};
+        bool automatic{false};
+        std::int64_t run_length_s{0};
+        std::int64_t wait_time_s{0};
+        std::int64_t remaining_wait_time_s{0};
     };
 
     // Room for every defined fault, which keeps a frame from carrying a partial
@@ -124,6 +127,7 @@ struct Telemetry {
     Device device{};
     Sensor sensor{};
     Pump pump{};
+    Irrigation irrigation{};
     std::array<Fault, MAX_FAULTS> faults{};
     std::size_t fault_count{0};
 };

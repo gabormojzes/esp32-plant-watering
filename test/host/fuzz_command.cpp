@@ -34,23 +34,23 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
     }
 
     RuntimeSettings runtime_settings{RuntimeSettings::Config{
-        .sensor_target = 50.0f,
-        .sensor_deadband = 5.0f,
+        .moisture_target = 50.0f,
+        .moisture_deadband = 5.0f,
         .sensor_calibration = {.adc_min = 1000, .adc_max = 3000},
-        .pump_duration_us = 5 * US_PER_S,
-        .pump_wait_time_us = 60 * US_PER_S,
-        .pump_automatic = true,
+        .irrigation_run_length_us = 5 * US_PER_S,
+        .irrigation_wait_time_us = 60 * US_PER_S,
+        .automatic_irrigation = true,
     }};
     CommandHandler handler{runtime_settings};
     std::ignore = handler.apply(*command);
 
     const bool in_bounds{
-        settings_rules::is_valid_sensor_band(
-            runtime_settings.sensor_target(), runtime_settings.sensor_deadband()
+        settings_rules::is_valid_moisture_band(
+            runtime_settings.moisture_target(), runtime_settings.moisture_deadband()
         ) &&
         settings_rules::is_valid_sensor_calibration(runtime_settings.sensor_calibration()) &&
-        settings_rules::is_valid_pump_duration(runtime_settings.pump_duration()) &&
-        settings_rules::is_valid_pump_wait_time(runtime_settings.pump_wait_time())
+        settings_rules::is_valid_irrigation_run_length(runtime_settings.irrigation_run_length()) &&
+        settings_rules::is_valid_irrigation_wait_time(runtime_settings.irrigation_wait_time())
     };
     if (!in_bounds) {
         std::abort();

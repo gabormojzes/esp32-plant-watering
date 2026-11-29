@@ -121,7 +121,7 @@ bool Application::process_commands(std::int64_t now_us) {
         // has changed and drops every command after it.
         changed = command_handler_.apply(*command) || changed;
 
-        // The settings apply first, which gives a run in the same command its new duration
+        // The settings apply first, which gives a run in the same command its new run length
         if (const std::optional<PumpRequest> pump_request{CommandHandler::pump_request(*command)}) {
             irrigation_controller_.request(*pump_request, now_us);
         }

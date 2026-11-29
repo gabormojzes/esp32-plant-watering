@@ -271,8 +271,6 @@ bool json_codec::encode_telemetry(const Telemetry& telemetry, Payload& payload) 
         "}"
         "},"
         "\"sensor\":{"
-        "\"target\":%.2f,"
-        "\"deadband\":%.2f,"
         "\"calibration\":{"
         "\"adcMin\":%u,"
         "\"adcMax\":%u"
@@ -290,16 +288,18 @@ bool json_codec::encode_telemetry(const Telemetry& telemetry, Payload& payload) 
         "\"on\":%s,"
         "\"currentRunTime\":%lld,"
         "\"idleTime\":%lld,"
-        "\"automatic\":%s,"
-        "\"duration\":%lld,"
-        "\"waitTime\":%lld,"
-        "\"remainingWaitTime\":%lld,"
         "\"totalRunTime\":%lld,"
         "\"faulted\":%s"
         "},"
+        "\"irrigation\":{"
+        "\"moistureTarget\":%.2f,"
+        "\"moistureDeadband\":%.2f,"
+        "\"automatic\":%s,"
+        "\"runLength\":%lld,"
+        "\"waitTime\":%lld,"
+        "\"remainingWaitTime\":%lld"
+        "},"
         "\"faults\":[",
-        telemetry.sensor.target,
-        telemetry.sensor.deadband,
         static_cast<unsigned>(telemetry.sensor.calibration.adc_min),
         static_cast<unsigned>(telemetry.sensor.calibration.adc_max),
         telemetry.sensor.latest,
@@ -311,12 +311,14 @@ bool json_codec::encode_telemetry(const Telemetry& telemetry, Payload& payload) 
         json_bool(telemetry.pump.on),
         static_cast<long long>(telemetry.pump.current_run_time_s),
         static_cast<long long>(telemetry.pump.idle_time_s),
-        json_bool(telemetry.pump.automatic),
-        static_cast<long long>(telemetry.pump.duration_s),
-        static_cast<long long>(telemetry.pump.wait_time_s),
-        static_cast<long long>(telemetry.pump.remaining_wait_time_s),
         static_cast<long long>(telemetry.pump.total_run_time_s),
-        json_bool(telemetry.pump.faulted)
+        json_bool(telemetry.pump.faulted),
+        telemetry.irrigation.moisture_target,
+        telemetry.irrigation.moisture_deadband,
+        json_bool(telemetry.irrigation.automatic),
+        static_cast<long long>(telemetry.irrigation.run_length_s),
+        static_cast<long long>(telemetry.irrigation.wait_time_s),
+        static_cast<long long>(telemetry.irrigation.remaining_wait_time_s)
     );
 
     for (std::size_t i{0}; i < telemetry.fault_count; ++i) {
@@ -351,23 +353,27 @@ std::optional<Command> json_codec::decode_command(const Payload& payload) {
 
     const cJSON* sensor{object_field(doc, "sensor")};
     const cJSON* calibration{object_field(sensor, "calibration")};
+    const cJSON* irrigation{object_field(doc, "irrigation")};
     const cJSON* pump{object_field(doc, "pump")};
 
     const Command command{
         .sensor =
             {
-                .target = number_field(sensor, "target"),
-                .deadband = number_field(sensor, "deadband"),
                 .calibration =
                     {
                         .adc_min = number_field(calibration, "adcMin"),
                         .adc_max = number_field(calibration, "adcMax"),
                     },
             },
+        .irrigation =
+            {
+                .moisture_target = number_field(irrigation, "moistureTarget"),
+                .moisture_deadband = number_field(irrigation, "moistureDeadband"),
+                .automatic = bool_field(irrigation, "automatic"),
+                .run_length_s = number_field(irrigation, "runLength"),
+                .wait_time_s = number_field(irrigation, "waitTime"),
+            },
         .pump = {
-            .duration_s = number_field(pump, "duration"),
-            .wait_time_s = number_field(pump, "waitTime"),
-            .automatic = bool_field(pump, "automatic"),
             .run = bool_field(pump, "run"),
             .stop = bool_field(pump, "stop"),
         },

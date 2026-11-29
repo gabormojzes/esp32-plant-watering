@@ -13,7 +13,7 @@
 // The irrigation state machine. Waiting holds through the boot lockout and the wait
 // after a stop, Ready asks the policy whether to start, and Running whether to stop.
 // A manual run starts from Waiting or Ready alike and runs as RunningManually,
-// which asks the policy only whether its duration is up.
+// which asks the policy only whether its run length is up.
 class IrrigationController {
 public:
     struct Config {

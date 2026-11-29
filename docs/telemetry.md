@@ -38,8 +38,6 @@ frame is the same over every transport ([MQTT](mqtt.md), [HTTP API](http-api.md)
 | `device.messaging` | object | | Messaging information; empty unless `config::MESSAGING` lists `Mqtt` |
 | `device.messaging.mqtt.connected` | boolean | | Connected to the broker |
 | `device.messaging.mqtt.reconnects` | integer | | Times the connection to the broker came back after dropping, since boot; the first connection is not one |
-| `sensor.target` | number | % | Moisture target |
-| `sensor.deadband` | number | % | Hysteresis either side of the target |
 | `sensor.calibration.adcMin` | integer | count | Raw reading of the sensor in water, read as 100%, see [Commands](commands.md) |
 | `sensor.calibration.adcMax` | integer | count | Raw reading of the dry sensor, read as 0% |
 | `sensor.latest` | number | % | Latest reading |
@@ -51,12 +49,14 @@ frame is the same over every transport ([MQTT](mqtt.md), [HTTP API](http-api.md)
 | `pump.on` | boolean | | Pump currently running |
 | `pump.currentRunTime` | integer | s | Seconds into the current run; `0` while the pump is off |
 | `pump.idleTime` | integer | s | Seconds since the pump last stopped, or since boot before the first run; `0` while it runs |
-| `pump.automatic` | boolean | | Automatic watering is on; while off, no automatic run starts |
-| `pump.duration` | integer | s | Configured run length |
-| `pump.waitTime` | integer | s | Configured wait between runs |
-| `pump.remainingWaitTime` | integer | s | Seconds before an automatic run may start, `0` when eligible. Counts down while automatic watering is off too |
 | `pump.totalRunTime` | integer | s | Seconds the pump has run since boot |
 | `pump.faulted` | boolean | | The pump cannot switch; no run starts |
+| `irrigation.moistureTarget` | number | % | Moisture target |
+| `irrigation.moistureDeadband` | number | % | Hysteresis either side of the target |
+| `irrigation.automatic` | boolean | | Automatic irrigation is on; while off, no automatic run starts |
+| `irrigation.runLength` | integer | s | Configured run length |
+| `irrigation.waitTime` | integer | s | Configured wait between runs |
+| `irrigation.remainingWaitTime` | integer | s | Seconds before an automatic run may start, `0` when eligible. Counts down while automatic irrigation is off too |
 | `faults` | array | | Every fault raised since boot, empty when there are none |
 | `faults[].code` | string | | The fault's code |
 | `faults[].active` | boolean | | The condition still holds |
@@ -113,8 +113,6 @@ frame is the same over every transport ([MQTT](mqtt.md), [HTTP API](http-api.md)
     }
   },
   "sensor": {
-    "target": 65.00,
-    "deadband": 0.50,
     "calibration": {
       "adcMin": 0,
       "adcMax": 2930
@@ -130,12 +128,16 @@ frame is the same over every transport ([MQTT](mqtt.md), [HTTP API](http-api.md)
     "on": false,
     "currentRunTime": 0,
     "idleTime": 20173,
-    "automatic": true,
-    "duration": 1,
-    "waitTime": 3600,
-    "remainingWaitTime": 0,
     "totalRunTime": 0,
     "faulted": false
+  },
+  "irrigation": {
+    "moistureTarget": 65.00,
+    "moistureDeadband": 0.50,
+    "automatic": true,
+    "runLength": 1,
+    "waitTime": 3600,
+    "remainingWaitTime": 0
   },
   "faults": [
     { "code": "WWIF02", "active": false }

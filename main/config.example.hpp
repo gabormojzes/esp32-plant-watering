@@ -80,31 +80,33 @@ inline constexpr bool DASHBOARD_ENABLED{true};
 inline constexpr char DASHBOARD_USER[]{"your-dashboard-user"};
 inline constexpr char DASHBOARD_PASSWORD[]{"your-dashboard-password"};
 
-// Target and deadband take one decimal at most, and target +/- deadband must stay within 0..100%.
-inline constexpr float SENSOR_TARGET{50.0f};   // Moisture target, %
-inline constexpr float SENSOR_DEADBAND{1.0f};  // Hysteresis either side of the target, %
-
 // ADC2 is shared with WiFi, which has priority. Reads on it time out while WiFi runs.
 inline constexpr adc_unit_t SENSOR_ADC_UNIT{ADC_UNIT_1};
 // Which GPIO a channel sits on is chip-specific, and the chip's datasheet lists it
 inline constexpr adc_channel_t SENSOR_ADC_CHANNEL{ADC_CHANNEL_1};
 // Raw ADC readings of this sensor when wet (min) and dry (max), mapped to 100..0%.
 // Min below max, and max at most 4095 (8191 on the ESP32-S2). A reading above
-// max is taken for a disconnected sensor, which faults and stops automatic watering.
+// max is taken for a disconnected sensor, which faults and stops automatic irrigation.
 inline constexpr std::uint16_t SENSOR_ADC_MIN{0};
 inline constexpr std::uint16_t SENSOR_ADC_MAX{2900};
 // Weight of each new reading in the smoothed one, 0..1. Lower is steadier.
 inline constexpr float SENSOR_EMA_ALPHA{0.2f};
 
 inline constexpr gpio_num_t PUMP_PIN{GPIO_NUM_22};
-inline constexpr std::int64_t PUMP_DURATION_S{1};      // Run time per watering, 1..300 s
-inline constexpr std::int64_t PUMP_WAIT_TIME_S{3600};  // Wait between waterings, 0..86400 s
+
+// Target and deadband take one decimal at most, and target +/- deadband must stay within 0..100%.
+inline constexpr float MOISTURE_TARGET{50.0f};   // Moisture target, %
+inline constexpr float MOISTURE_DEADBAND{1.0f};  // Hysteresis either side of the target, %
 // Water whenever the soil calls for it. False starts no automatic run until a
 // command turns it on.
-inline constexpr bool PUMP_AUTOMATIC{true};
+inline constexpr bool AUTOMATIC_IRRIGATION{true};
+// Run length, 1..300 s
+inline constexpr std::int64_t IRRIGATION_RUN_LENGTH_S{1};
+// Wait between runs, 0..86400 s
+inline constexpr std::int64_t IRRIGATION_WAIT_TIME_S{3600};
 // No automatic run may start until this long after boot, at most the longest wait.
 // A device stuck in a reset loop then waters at most this often, not once per boot.
-inline constexpr std::int64_t PUMP_BOOT_LOCKOUT_S{60};
+inline constexpr std::int64_t IRRIGATION_BOOT_LOCKOUT_S{60};
 
 // Addressable RGB LED (WS2812), onboard or wired to a free pin
 inline constexpr bool LED_ENABLED{true};

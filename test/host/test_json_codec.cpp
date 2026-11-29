@@ -77,23 +77,26 @@ TEST_CASE("encode_telemetry writes every field as it is given") {
                       }},
              .messaging = {.mqtt = Telemetry::Mqtt{.connected = true, .reconnects = 4}}},
         .sensor =
-            {.target = 55.5f,
-             .deadband = 0.5f,
-             .calibration = {.adc_min = 1200, .adc_max = 2900},
+            {.calibration = {.adc_min = 1200, .adc_max = 2900},
              .latest = 40.25f,
              .smoothed = 42.0f,
              .raw = 1234,
              .ready = true},
-        .pump = {
-            .run_count = 3,
-            .on = true,
-            .current_run_time_s = 4,
-            .idle_time_s = 9,
+        .pump =
+            {
+                .run_count = 3,
+                .on = true,
+                .current_run_time_s = 4,
+                .idle_time_s = 9,
+                .total_run_time_s = 12,
+            },
+        .irrigation = {
+            .moisture_target = 55.5f,
+            .moisture_deadband = 0.5f,
             .automatic = true,
-            .duration_s = 5,
+            .run_length_s = 5,
             .wait_time_s = 60,
             .remaining_wait_time_s = 30,
-            .total_run_time_s = 12,
         },
     };
     Payload payload{};
@@ -110,11 +113,13 @@ TEST_CASE("encode_telemetry writes every field as it is given") {
         R"("network":{"wifi":{"mode":"sta","channel":6,"station":{"mac":"00:00:5e:00:53:af",)"
         R"("bssid":"00:00:5e:00:53:01","rssi":-67,"reconnects":2,"ipv4":"192.168.1.5"}}},)"
         R"("messaging":{"mqtt":{"connected":true,"reconnects":4}}},)"
-        R"("sensor":{"target":55.50,"deadband":0.50,"calibration":{"adcMin":1200,"adcMax":2900},)"
+        R"("sensor":{"calibration":{"adcMin":1200,"adcMax":2900},)"
         R"("latest":40.25,"smoothed":42.00,"raw":1234,)"
         R"("ready":true,"faulted":false},)"
-        R"("pump":{"runCount":3,"on":true,"currentRunTime":4,"idleTime":9,"automatic":true,"duration":5,)"
-        R"("waitTime":60,"remainingWaitTime":30,"totalRunTime":12,"faulted":false},)"
+        R"("pump":{"runCount":3,"on":true,"currentRunTime":4,"idleTime":9,"totalRunTime":12,)"
+        R"("faulted":false},)"
+        R"("irrigation":{"moistureTarget":55.50,"moistureDeadband":0.50,"automatic":true,)"
+        R"("runLength":5,"waitTime":60,"remainingWaitTime":30},)"
         R"("faults":[]})"
     );
 }
@@ -132,7 +137,7 @@ TEST_CASE("encode_telemetry writes the health flags a broken device raises") {
     const std::string_view text{text_of(payload)};
     CHECK(text.contains(R"("coreDump":true,"firmware":)"));
     CHECK(text.contains(R"("ready":false,"faulted":true},"pump":)"));
-    CHECK(text.contains(R"("faulted":true},"faults":)"));
+    CHECK(text.contains(R"("faulted":true},"irrigation":)"));
 }
 
 TEST_CASE("encode_telemetry writes the faults as a code and a flag each") {
@@ -364,13 +369,13 @@ TEST_CASE("a fault code JSON cannot carry unescaped refuses the frame") {
 
 TEST_CASE("decode_command takes out every carried field as sent") {
     const std::optional<Command> command{json_codec::decode_command(make_payload(
-        R"({"sensor":{"target":55.5,"deadband":0.5},"pump":{"duration":7,"waitTime":60}})"
+        R"({"irrigation":{"moistureTarget":55.5,"moistureDeadband":0.5,"runLength":7,"waitTime":60}})"
     ))};
     REQUIRE(command);
-    CHECK(command->sensor.target == 55.5);
-    CHECK(command->sensor.deadband == 0.5);
-    CHECK(command->pump.duration_s == 7);
-    CHECK(command->pump.wait_time_s == 60);
+    CHECK(command->irrigation.moisture_target == 55.5);
+    CHECK(command->irrigation.moisture_deadband == 0.5);
+    CHECK(command->irrigation.run_length_s == 7);
+    CHECK(command->irrigation.wait_time_s == 60);
 }
 
 TEST_CASE("decode_command takes out the calibration from under the sensor group") {
@@ -380,7 +385,7 @@ TEST_CASE("decode_command takes out the calibration from under the sensor group"
     REQUIRE(command);
     CHECK(command->sensor.calibration.adc_min == 1200);
     CHECK(command->sensor.calibration.adc_max == 2900.5);
-    CHECK_FALSE(command->sensor.target);
+    CHECK_FALSE(command->irrigation.moisture_target);
 }
 
 TEST_CASE("calibration fields outside their object are ignored") {
@@ -394,83 +399,83 @@ TEST_CASE("calibration fields outside their object are ignored") {
 
 TEST_CASE("decode_command passes values on unconverted and unjudged") {
     const std::optional<Command> command{json_codec::decode_command(make_payload(
-        R"({"sensor":{"target":150,"deadband":0.26},"pump":{"duration":2.7,"waitTime":-1}})"
+        R"({"irrigation":{"moistureTarget":150,"moistureDeadband":0.26,"runLength":2.7,"waitTime":-1}})"
     ))};
     REQUIRE(command);
-    CHECK(command->sensor.target == 150);
-    CHECK(command->sensor.deadband == 0.26);
-    CHECK(command->pump.duration_s == 2.7);
-    CHECK(command->pump.wait_time_s == -1);
+    CHECK(command->irrigation.moisture_target == 150);
+    CHECK(command->irrigation.moisture_deadband == 0.26);
+    CHECK(command->irrigation.run_length_s == 2.7);
+    CHECK(command->irrigation.wait_time_s == -1);
 }
 
 TEST_CASE("fields the payload does not carry stay unset") {
-    constexpr std::string_view json{R"({"sensor":{"deadband":0.5},"pump":{"duration":7}})"};
+    constexpr std::string_view json{R"({"irrigation":{"moistureDeadband":0.5,"runLength":7}})"};
     const std::optional<Command> command{json_codec::decode_command(make_payload(json))};
     REQUIRE(command);
-    CHECK_FALSE(command->sensor.target);
-    CHECK(command->sensor.deadband);
-    CHECK(command->pump.duration_s);
-    CHECK_FALSE(command->pump.wait_time_s);
+    CHECK_FALSE(command->irrigation.moisture_target);
+    CHECK(command->irrigation.moisture_deadband);
+    CHECK(command->irrigation.run_length_s);
+    CHECK_FALSE(command->irrigation.wait_time_s);
 }
 
 TEST_CASE("groups the payload does not carry leave their fields unset") {
     const std::optional<Command> command{json_codec::decode_command(make_payload("{}"))};
     REQUIRE(command);
-    CHECK_FALSE(command->sensor.target);
-    CHECK_FALSE(command->sensor.deadband);
-    CHECK_FALSE(command->pump.duration_s);
-    CHECK_FALSE(command->pump.wait_time_s);
+    CHECK_FALSE(command->irrigation.moisture_target);
+    CHECK_FALSE(command->irrigation.moisture_deadband);
+    CHECK_FALSE(command->irrigation.run_length_s);
+    CHECK_FALSE(command->irrigation.wait_time_s);
 }
 
 TEST_CASE("fields outside their group are ignored") {
     const std::optional<Command> command{
-        json_codec::decode_command(make_payload(R"({"target":55.5,"duration":7})"))
+        json_codec::decode_command(make_payload(R"({"moistureTarget":55.5,"runLength":7})"))
     };
     REQUIRE(command);
-    CHECK_FALSE(command->sensor.target);
-    CHECK_FALSE(command->pump.duration_s);
+    CHECK_FALSE(command->irrigation.moisture_target);
+    CHECK_FALSE(command->irrigation.run_length_s);
 }
 
 TEST_CASE("a group carried as a non-object is ignored") {
     const std::optional<Command> command{
-        json_codec::decode_command(make_payload(R"({"sensor":55.5,"pump":[7]})"))
+        json_codec::decode_command(make_payload(R"({"irrigation":55.5,"pump":[7]})"))
     };
     REQUIRE(command);
-    CHECK_FALSE(command->sensor.target);
-    CHECK_FALSE(command->pump.duration_s);
+    CHECK_FALSE(command->irrigation.moisture_target);
+    CHECK_FALSE(command->irrigation.run_length_s);
 }
 
 TEST_CASE("non-number fields are ignored") {
     const std::optional<Command> command{json_codec::decode_command(
-        make_payload(R"({"sensor":{"target":"high"},"pump":{"duration":true,"waitTime":[60]}})")
+        make_payload(R"({"irrigation":{"moistureTarget":"high","runLength":true,"waitTime":[60]}})")
     )};
     REQUIRE(command);
-    CHECK_FALSE(command->sensor.target);
-    CHECK_FALSE(command->pump.duration_s);
-    CHECK_FALSE(command->pump.wait_time_s);
+    CHECK_FALSE(command->irrigation.moisture_target);
+    CHECK_FALSE(command->irrigation.run_length_s);
+    CHECK_FALSE(command->irrigation.wait_time_s);
 }
 
 TEST_CASE("decode_command takes out automatic as sent") {
     const std::optional<Command> off{
-        json_codec::decode_command(make_payload(R"({"pump":{"automatic":false}})"))
+        json_codec::decode_command(make_payload(R"({"irrigation":{"automatic":false}})"))
     };
     REQUIRE(off);
-    CHECK(off->pump.automatic == false);
+    CHECK(off->irrigation.automatic == false);
     const std::optional<Command> on{
-        json_codec::decode_command(make_payload(R"({"pump":{"automatic":true}})"))
+        json_codec::decode_command(make_payload(R"({"irrigation":{"automatic":true}})"))
     };
     REQUIRE(on);
-    CHECK(on->pump.automatic == true);
+    CHECK(on->irrigation.automatic == true);
 }
 
 TEST_CASE("a non-boolean automatic is ignored") {
     for (const std::string_view json :
-         {R"({"pump":{"automatic":0}})",
-          R"({"pump":{"automatic":"false"}})",
-          R"({"pump":{"automatic":null}})"}) {
+         {R"({"irrigation":{"automatic":0}})",
+          R"({"irrigation":{"automatic":"false"}})",
+          R"({"irrigation":{"automatic":null}})"}) {
         const std::optional<Command> command{json_codec::decode_command(make_payload(json))};
         REQUIRE(command);
-        CHECK_FALSE(command->pump.automatic);
+        CHECK_FALSE(command->irrigation.automatic);
     }
 }
 
@@ -496,7 +501,7 @@ TEST_CASE("a non-boolean run or stop is ignored") {
 }
 
 TEST_CASE("a payload that is not valid JSON yields nullopt") {
-    CHECK_FALSE(json_codec::decode_command(make_payload("pump.duration=7")));
+    CHECK_FALSE(json_codec::decode_command(make_payload("irrigation.runLength=7")));
     CHECK_FALSE(json_codec::decode_command(make_payload("")));
 }
 
@@ -508,16 +513,21 @@ TEST_CASE("a payload nested past the limit yields nullopt") {
     // The full command shape sits inside the cap.
     CHECK(
         json_codec::decode_command(make_payload(
-            R"({"sensor":{"target":50,"deadband":0.5,"calibration":{"adcMin":1200,"adcMax":2900}},)"
-            R"("pump":{"duration":60,"waitTime":3600}})"
+            R"({"sensor":{"calibration":{"adcMin":1200,"adcMax":2900}},)"
+            R"("irrigation":{"moistureTarget":50,"moistureDeadband":0.5,"automatic":true,"runLength":60,)"
+            R"("waitTime":3600},"pump":{"run":true,"stop":false}})"
         ))
     );
 
     // An extra field beside a readable one still reads it.
-    CHECK(json_codec::decode_command(make_payload(R"({"pump":{"duration":60,"extra":[1]}})")));
+    CHECK(
+        json_codec::decode_command(make_payload(R"({"irrigation":{"runLength":60,"extra":[1]}})"))
+    );
 
     // One nested deeper than the shape takes the payload with it.
     CHECK_FALSE(
-        json_codec::decode_command(make_payload(R"({"pump":{"duration":60,"extra":{"x":{}}}})"))
+        json_codec::decode_command(
+            make_payload(R"({"irrigation":{"runLength":60,"extra":{"x":{}}}})")
+        )
     );
 }

@@ -22,7 +22,7 @@
 | Tests | `test_` prefix | `test_irrigation_controller.cpp` |
 | Fuzz targets | `fuzz_` prefix | `fuzz_command.cpp` |
 | Test cases | a full sentence | `"should_start holds off on a wet reading"` |
-| Time units | last, such as `_us`, `_ms`, `_s`; a function names one only when converting to it | `boot_lockout_us`, `period_ms`, `pump_wait_time()`, `to_seconds_floor()` |
+| Time units | last, such as `_us`, `_ms`, `_s`; a function names one only when converting to it | `boot_lockout_us`, `period_ms`, `irrigation_wait_time()`, `to_seconds_floor()` |
 | Sizes and lengths | `X_BUFFER_SIZE` sizes an array, `MAX_X_SIZE` caps one it does not hold, terminator included, and `MAX_X_LENGTH` caps text without its terminator | `BODY_BUFFER_SIZE`, `MAX_DEVICE_NAME_SIZE`, `MAX_CLIENT_ID_LENGTH` |
 | Acronyms | written as words | `GpioOutput`, `NvsManager` |
 | Orchestrators in `main/` | agent nouns | `IrrigationController`, `SensorSampler` |

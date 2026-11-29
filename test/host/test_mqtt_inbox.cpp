@@ -25,7 +25,7 @@ constexpr MqttClient::Config CLIENT_CONFIG{
 };
 constexpr std::string_view FIRST{R"({"pump":{"run":true}})"};
 constexpr std::string_view SECOND{R"({"pump":{"stop":true}})"};
-constexpr std::string_view THIRD{R"({"pump":{"duration":20}})"};
+constexpr std::string_view THIRD{R"({"irrigation":{"runLength":20}})"};
 
 std::string_view text_of(const Payload& payload) {
     return {payload.data.data(), static_cast<std::size_t>(payload.length)};

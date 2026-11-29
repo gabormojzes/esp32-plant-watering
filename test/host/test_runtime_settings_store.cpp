@@ -24,12 +24,12 @@ constexpr float TARGET{50.0f};
 constexpr float DEADBAND{5.0f};
 constexpr std::uint16_t ADC_MIN{1000};
 constexpr std::uint16_t ADC_MAX{3000};
-constexpr std::int64_t DURATION_US{60 * US_PER_S};
+constexpr std::int64_t RUN_LENGTH_US{60 * US_PER_S};
 constexpr std::int64_t WAIT_TIME_US{3600 * US_PER_S};
 // In every seeded set, a value the defaults lack shows the load landed.
 constexpr float STORED_TARGET{42.0f};
 constexpr float STORED_DEADBAND{1.5f};
-constexpr std::int64_t STORED_DURATION_US{120 * US_PER_S};
+constexpr std::int64_t STORED_RUN_LENGTH_US{120 * US_PER_S};
 constexpr std::int64_t STORED_WAIT_TIME_US{7200 * US_PER_S};
 constexpr std::uint32_t STORED_AUTOMATIC{0};
 constexpr std::uint32_t STORED_ADC_MIN{1200};
@@ -37,13 +37,13 @@ constexpr std::uint32_t STORED_ADC_MAX{2900};
 
 // The store's keys, for seeding and reading the table
 constexpr char KEY_VERSION[]{"version"};
-constexpr char KEY_SENSOR_TARGET[]{"sensorTarget"};
-constexpr char KEY_SENSOR_DEADBAND[]{"sensorDeadband"};
+constexpr char KEY_MOISTURE_TARGET[]{"moistTarget"};
+constexpr char KEY_MOISTURE_DEADBAND[]{"moistDeadband"};
 constexpr char KEY_SENSOR_ADC_MIN[]{"sensorAdcMin"};
 constexpr char KEY_SENSOR_ADC_MAX[]{"sensorAdcMax"};
-constexpr char KEY_PUMP_DURATION_US[]{"pumpDurationUs"};
-constexpr char KEY_PUMP_WAIT_TIME_US[]{"pumpWaitTimeUs"};
-constexpr char KEY_PUMP_AUTOMATIC[]{"pumpAutomatic"};
+constexpr char KEY_IRRIGATION_RUN_LENGTH_US[]{"irrigationRun"};
+constexpr char KEY_IRRIGATION_WAIT_TIME_US[]{"irrigationWait"};
+constexpr char KEY_AUTOMATIC_IRRIGATION[]{"autoIrrigation"};
 
 // The store's own keys face the same cap here as on the device, where one too
 // long is refused rather than stored under a shortened name.
@@ -51,12 +51,12 @@ static_assert(
     std::string_view{KEY_VERSION}.size() < NVS_KEY_NAME_MAX_SIZE, "KEY_VERSION is too long for NVS"
 );
 static_assert(
-    std::string_view{KEY_SENSOR_TARGET}.size() < NVS_KEY_NAME_MAX_SIZE,
-    "KEY_SENSOR_TARGET is too long for NVS"
+    std::string_view{KEY_MOISTURE_TARGET}.size() < NVS_KEY_NAME_MAX_SIZE,
+    "KEY_MOISTURE_TARGET is too long for NVS"
 );
 static_assert(
-    std::string_view{KEY_SENSOR_DEADBAND}.size() < NVS_KEY_NAME_MAX_SIZE,
-    "KEY_SENSOR_DEADBAND is too long for NVS"
+    std::string_view{KEY_MOISTURE_DEADBAND}.size() < NVS_KEY_NAME_MAX_SIZE,
+    "KEY_MOISTURE_DEADBAND is too long for NVS"
 );
 static_assert(
     std::string_view{KEY_SENSOR_ADC_MIN}.size() < NVS_KEY_NAME_MAX_SIZE,
@@ -67,16 +67,16 @@ static_assert(
     "KEY_SENSOR_ADC_MAX is too long for NVS"
 );
 static_assert(
-    std::string_view{KEY_PUMP_DURATION_US}.size() < NVS_KEY_NAME_MAX_SIZE,
-    "KEY_PUMP_DURATION_US is too long for NVS"
+    std::string_view{KEY_IRRIGATION_RUN_LENGTH_US}.size() < NVS_KEY_NAME_MAX_SIZE,
+    "KEY_IRRIGATION_RUN_LENGTH_US is too long for NVS"
 );
 static_assert(
-    std::string_view{KEY_PUMP_WAIT_TIME_US}.size() < NVS_KEY_NAME_MAX_SIZE,
-    "KEY_PUMP_WAIT_TIME_US is too long for NVS"
+    std::string_view{KEY_IRRIGATION_WAIT_TIME_US}.size() < NVS_KEY_NAME_MAX_SIZE,
+    "KEY_IRRIGATION_WAIT_TIME_US is too long for NVS"
 );
 static_assert(
-    std::string_view{KEY_PUMP_AUTOMATIC}.size() < NVS_KEY_NAME_MAX_SIZE,
-    "KEY_PUMP_AUTOMATIC is too long for NVS"
+    std::string_view{KEY_AUTOMATIC_IRRIGATION}.size() < NVS_KEY_NAME_MAX_SIZE,
+    "KEY_AUTOMATIC_IRRIGATION is too long for NVS"
 );
 
 // Tracks which codes are active.
@@ -118,12 +118,12 @@ struct Fixture {
     }
 
     RuntimeSettings runtime_settings{{
-        .sensor_target = TARGET,
-        .sensor_deadband = DEADBAND,
+        .moisture_target = TARGET,
+        .moisture_deadband = DEADBAND,
         .sensor_calibration = {.adc_min = ADC_MIN, .adc_max = ADC_MAX},
-        .pump_duration_us = DURATION_US,
-        .pump_wait_time_us = WAIT_TIME_US,
-        .pump_automatic = true,
+        .irrigation_run_length_us = RUN_LENGTH_US,
+        .irrigation_wait_time_us = WAIT_TIME_US,
+        .automatic_irrigation = true,
     }};
     RuntimeSettingsStore store{runtime_settings, {.version = VERSION}};
 };
@@ -135,7 +135,7 @@ struct StoredSet {
     std::optional<float> deadband{STORED_DEADBAND};
     std::optional<std::uint32_t> adc_min{STORED_ADC_MIN};
     std::optional<std::uint32_t> adc_max{STORED_ADC_MAX};
-    std::optional<std::int64_t> duration_us{STORED_DURATION_US};
+    std::optional<std::int64_t> run_length_us{STORED_RUN_LENGTH_US};
     std::optional<std::int64_t> wait_time_us{STORED_WAIT_TIME_US};
     std::optional<std::uint32_t> automatic{STORED_AUTOMATIC};
 };
@@ -152,10 +152,10 @@ void seed_stored_set(const StoredSet& set) {
         nvs_set_u32(handle, KEY_VERSION, *set.version);
     }
     if (set.target) {
-        seed_float(handle, KEY_SENSOR_TARGET, *set.target);
+        seed_float(handle, KEY_MOISTURE_TARGET, *set.target);
     }
     if (set.deadband) {
-        seed_float(handle, KEY_SENSOR_DEADBAND, *set.deadband);
+        seed_float(handle, KEY_MOISTURE_DEADBAND, *set.deadband);
     }
     if (set.adc_min) {
         nvs_set_u32(handle, KEY_SENSOR_ADC_MIN, *set.adc_min);
@@ -163,14 +163,14 @@ void seed_stored_set(const StoredSet& set) {
     if (set.adc_max) {
         nvs_set_u32(handle, KEY_SENSOR_ADC_MAX, *set.adc_max);
     }
-    if (set.duration_us) {
-        nvs_set_i64(handle, KEY_PUMP_DURATION_US, *set.duration_us);
+    if (set.run_length_us) {
+        nvs_set_i64(handle, KEY_IRRIGATION_RUN_LENGTH_US, *set.run_length_us);
     }
     if (set.wait_time_us) {
-        nvs_set_i64(handle, KEY_PUMP_WAIT_TIME_US, *set.wait_time_us);
+        nvs_set_i64(handle, KEY_IRRIGATION_WAIT_TIME_US, *set.wait_time_us);
     }
     if (set.automatic) {
-        nvs_set_u32(handle, KEY_PUMP_AUTOMATIC, *set.automatic);
+        nvs_set_u32(handle, KEY_AUTOMATIC_IRRIGATION, *set.automatic);
     }
 }
 
@@ -181,9 +181,9 @@ TEST_CASE("a fresh device keeps its boot defaults and reports nothing wrong") {
 
     fixture.store.init();
 
-    CHECK(fixture.runtime_settings.sensor_target() == doctest::Approx(TARGET));
-    CHECK(fixture.runtime_settings.pump_duration() == DURATION_US);
-    CHECK(fixture.runtime_settings.pump_automatic());
+    CHECK(fixture.runtime_settings.moisture_target() == doctest::Approx(TARGET));
+    CHECK(fixture.runtime_settings.irrigation_run_length() == RUN_LENGTH_US);
+    CHECK(fixture.runtime_settings.automatic_irrigation());
     // A missing value is not a fault. Only a stored value that cannot be read
     // is.
     CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
@@ -196,15 +196,15 @@ TEST_CASE("a stored set under the running version is loaded over the defaults") 
 
     fixture.store.init();
 
-    CHECK(fixture.runtime_settings.sensor_target() == doctest::Approx(STORED_TARGET));
-    CHECK(fixture.runtime_settings.sensor_deadband() == doctest::Approx(STORED_DEADBAND));
+    CHECK(fixture.runtime_settings.moisture_target() == doctest::Approx(STORED_TARGET));
+    CHECK(fixture.runtime_settings.moisture_deadband() == doctest::Approx(STORED_DEADBAND));
     CHECK(
         fixture.runtime_settings.sensor_calibration() ==
         SensorCalibration{.adc_min = STORED_ADC_MIN, .adc_max = STORED_ADC_MAX}
     );
-    CHECK(fixture.runtime_settings.pump_duration() == STORED_DURATION_US);
-    CHECK(fixture.runtime_settings.pump_wait_time() == STORED_WAIT_TIME_US);
-    CHECK_FALSE(fixture.runtime_settings.pump_automatic());
+    CHECK(fixture.runtime_settings.irrigation_run_length() == STORED_RUN_LENGTH_US);
+    CHECK(fixture.runtime_settings.irrigation_wait_time() == STORED_WAIT_TIME_US);
+    CHECK_FALSE(fixture.runtime_settings.automatic_irrigation());
     CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
 }
 
@@ -214,37 +214,37 @@ TEST_CASE("a stored set under another version is dropped for the defaults") {
 
     fixture.store.init();
 
-    CHECK(fixture.runtime_settings.sensor_target() == doctest::Approx(TARGET));
-    CHECK(fixture.runtime_settings.pump_duration() == DURATION_US);
+    CHECK(fixture.runtime_settings.moisture_target() == doctest::Approx(TARGET));
+    CHECK(fixture.runtime_settings.irrigation_run_length() == RUN_LENGTH_US);
     CHECK(nvs_stub_erase_alls == 1);
     // The set went because it was stale, not because anything failed to read.
     CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
 }
 
-TEST_CASE("a stored duration out of bounds is refused and its default stands") {
+TEST_CASE("a stored run length out of bounds is refused and its default stands") {
     Fixture fixture{};
-    // Past MAX_PUMP_DURATION_US, as flash garbage or an older build could hold.
-    seed_stored_set({.duration_us = 999000 * US_PER_S});
+    // Past MAX_IRRIGATION_RUN_LENGTH_US, as flash garbage or an older build could hold.
+    seed_stored_set({.run_length_us = 999000 * US_PER_S});
 
     fixture.store.init();
 
-    CHECK(fixture.runtime_settings.pump_duration() == DURATION_US);
+    CHECK(fixture.runtime_settings.irrigation_run_length() == RUN_LENGTH_US);
     // The rest of the set landed, which shows the value was refused rather than
     // left unloaded.
-    CHECK(fixture.runtime_settings.sensor_target() == doctest::Approx(STORED_TARGET));
+    CHECK(fixture.runtime_settings.moisture_target() == doctest::Approx(STORED_TARGET));
     // Refusing a value that was read is not the same as failing to read it.
     CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
 }
 
 TEST_CASE("a stored wait time out of bounds is refused and its default stands") {
     Fixture fixture{};
-    seed_stored_set({.wait_time_us = settings_rules::MAX_PUMP_WAIT_TIME_US + 1});
+    seed_stored_set({.wait_time_us = settings_rules::MAX_IRRIGATION_WAIT_TIME_US + 1});
 
     fixture.store.init();
 
-    CHECK(fixture.runtime_settings.pump_wait_time() == WAIT_TIME_US);
-    CHECK(fixture.runtime_settings.sensor_target() == doctest::Approx(STORED_TARGET));
-    CHECK(fixture.runtime_settings.pump_duration() == STORED_DURATION_US);
+    CHECK(fixture.runtime_settings.irrigation_wait_time() == WAIT_TIME_US);
+    CHECK(fixture.runtime_settings.moisture_target() == doctest::Approx(STORED_TARGET));
+    CHECK(fixture.runtime_settings.irrigation_run_length() == STORED_RUN_LENGTH_US);
     CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
 }
 
@@ -254,8 +254,8 @@ TEST_CASE("a stored automatic other than 0 or 1 is refused and its default stand
 
     fixture.store.init();
 
-    CHECK(fixture.runtime_settings.pump_automatic());
-    CHECK(fixture.runtime_settings.pump_duration() == STORED_DURATION_US);
+    CHECK(fixture.runtime_settings.automatic_irrigation());
+    CHECK(fixture.runtime_settings.irrigation_run_length() == STORED_RUN_LENGTH_US);
     CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
 }
 
@@ -265,8 +265,8 @@ TEST_CASE("a set stored before automatic existed keeps its values and the defaul
 
     fixture.store.init();
 
-    CHECK(fixture.runtime_settings.pump_automatic());
-    CHECK(fixture.runtime_settings.pump_duration() == STORED_DURATION_US);
+    CHECK(fixture.runtime_settings.automatic_irrigation());
+    CHECK(fixture.runtime_settings.irrigation_run_length() == STORED_RUN_LENGTH_US);
     CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
 }
 
@@ -276,8 +276,8 @@ TEST_CASE("a stored deadband without its target is set against the target in use
 
     fixture.store.init();
 
-    CHECK(fixture.runtime_settings.sensor_target() == doctest::Approx(TARGET));
-    CHECK(fixture.runtime_settings.sensor_deadband() == doctest::Approx(10.0f));
+    CHECK(fixture.runtime_settings.moisture_target() == doctest::Approx(TARGET));
+    CHECK(fixture.runtime_settings.moisture_deadband() == doctest::Approx(10.0f));
     // A missing value is not a fault.
     CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
 }
@@ -288,8 +288,8 @@ TEST_CASE("a stored target without its deadband is set against the deadband in u
 
     fixture.store.init();
 
-    CHECK(fixture.runtime_settings.sensor_target() == doctest::Approx(40.0f));
-    CHECK(fixture.runtime_settings.sensor_deadband() == doctest::Approx(DEADBAND));
+    CHECK(fixture.runtime_settings.moisture_target() == doctest::Approx(40.0f));
+    CHECK(fixture.runtime_settings.moisture_deadband() == doctest::Approx(DEADBAND));
     CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
 }
 
@@ -301,10 +301,10 @@ TEST_CASE("a stored band out of range as a pair is refused whole") {
 
     fixture.store.init();
 
-    CHECK(fixture.runtime_settings.sensor_target() == doctest::Approx(TARGET));
-    CHECK(fixture.runtime_settings.sensor_deadband() == doctest::Approx(DEADBAND));
-    CHECK(fixture.runtime_settings.pump_duration() == STORED_DURATION_US);
-    CHECK(fixture.runtime_settings.pump_wait_time() == STORED_WAIT_TIME_US);
+    CHECK(fixture.runtime_settings.moisture_target() == doctest::Approx(TARGET));
+    CHECK(fixture.runtime_settings.moisture_deadband() == doctest::Approx(DEADBAND));
+    CHECK(fixture.runtime_settings.irrigation_run_length() == STORED_RUN_LENGTH_US);
+    CHECK(fixture.runtime_settings.irrigation_wait_time() == STORED_WAIT_TIME_US);
     CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
 }
 
@@ -318,7 +318,7 @@ TEST_CASE("a set stored before the calibration existed keeps its values and the 
         fixture.runtime_settings.sensor_calibration() ==
         SensorCalibration{.adc_min = ADC_MIN, .adc_max = ADC_MAX}
     );
-    CHECK(fixture.runtime_settings.sensor_target() == doctest::Approx(STORED_TARGET));
+    CHECK(fixture.runtime_settings.moisture_target() == doctest::Approx(STORED_TARGET));
     CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
 }
 
@@ -345,7 +345,7 @@ TEST_CASE("a stored calibration out of range as a pair is refused whole") {
         fixture.runtime_settings.sensor_calibration() ==
         SensorCalibration{.adc_min = ADC_MIN, .adc_max = ADC_MAX}
     );
-    CHECK(fixture.runtime_settings.pump_duration() == STORED_DURATION_US);
+    CHECK(fixture.runtime_settings.irrigation_run_length() == STORED_RUN_LENGTH_US);
     CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
 }
 
@@ -366,14 +366,14 @@ TEST_CASE("a value that cannot be read raises WSET02 and leaves its default") {
     Fixture fixture{};
     seed_stored_set({});
     nvs_stub_read_error = ESP_ERR_NVS_INVALID_HANDLE;
-    nvs_stub_read_error_key = KEY_PUMP_DURATION_US;
+    nvs_stub_read_error_key = KEY_IRRIGATION_RUN_LENGTH_US;
 
     fixture.store.init();
 
-    CHECK(fixture.runtime_settings.pump_duration() == DURATION_US);
+    CHECK(fixture.runtime_settings.irrigation_run_length() == RUN_LENGTH_US);
     CHECK(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
     // The keys that did answer still landed.
-    CHECK(fixture.runtime_settings.sensor_target() == doctest::Approx(STORED_TARGET));
+    CHECK(fixture.runtime_settings.moisture_target() == doctest::Approx(STORED_TARGET));
 }
 
 TEST_CASE("an unreadable version stamp drops the set and is reported") {
@@ -384,7 +384,7 @@ TEST_CASE("an unreadable version stamp drops the set and is reported") {
 
     fixture.store.init();
 
-    CHECK(fixture.runtime_settings.sensor_target() == doctest::Approx(TARGET));
+    CHECK(fixture.runtime_settings.moisture_target() == doctest::Approx(TARGET));
     CHECK(nvs_stub_erase_alls == 1);
     CHECK(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
 }
@@ -444,7 +444,7 @@ TEST_CASE("a namespace that will not open is reported and leaves the defaults") 
 
     fixture.store.init();
 
-    CHECK(fixture.runtime_settings.pump_duration() == DURATION_US);
+    CHECK(fixture.runtime_settings.irrigation_run_length() == RUN_LENGTH_US);
     CHECK(sink.holds(fault_definitions::SETTINGS_STORAGE_UNAVAILABLE.code));
     // Nothing was read, and nothing failed to read.
     CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
@@ -471,16 +471,16 @@ TEST_CASE("a marked change is written and committed, an unmarked one is not") {
     fixture.store.save_if_dirty();
     CHECK(nvs_stub_commits == committed_at_load);
 
-    REQUIRE(fixture.runtime_settings.set_pump_duration(90 * US_PER_S));
+    REQUIRE(fixture.runtime_settings.set_irrigation_run_length(90 * US_PER_S));
     fixture.store.mark_dirty();
     fixture.store.save_if_dirty();
 
     CHECK(nvs_stub_commits == committed_at_load + 1);
     CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_WRITE_FAILED.code));
-    const NvsEntryStub* stored_duration{nvs_stub_find(KEY_PUMP_DURATION_US)};
-    REQUIRE(stored_duration != nullptr);
-    CHECK(stored_duration->wide_value == 90 * US_PER_S);
-    const NvsEntryStub* stored_automatic{nvs_stub_find(KEY_PUMP_AUTOMATIC)};
+    const NvsEntryStub* stored_run_length{nvs_stub_find(KEY_IRRIGATION_RUN_LENGTH_US)};
+    REQUIRE(stored_run_length != nullptr);
+    CHECK(stored_run_length->wide_value == 90 * US_PER_S);
+    const NvsEntryStub* stored_automatic{nvs_stub_find(KEY_AUTOMATIC_IRRIGATION)};
     REQUIRE(stored_automatic != nullptr);
     CHECK(stored_automatic->value == 1);
     const NvsEntryStub* stored_adc_min{nvs_stub_find(KEY_SENSOR_ADC_MIN)};
@@ -494,15 +494,15 @@ TEST_CASE("a marked change is written and committed, an unmarked one is not") {
     CHECK(stored_version->value == VERSION);
 }
 
-TEST_CASE("automatic watering turned off is written as 0") {
+TEST_CASE("automatic irrigation turned off is written as 0") {
     Fixture fixture{};
     fixture.store.init();
 
-    fixture.runtime_settings.set_pump_automatic(false);
+    fixture.runtime_settings.set_automatic_irrigation(false);
     fixture.store.mark_dirty();
     fixture.store.save_if_dirty();
 
-    const NvsEntryStub* stored_automatic{nvs_stub_find(KEY_PUMP_AUTOMATIC)};
+    const NvsEntryStub* stored_automatic{nvs_stub_find(KEY_AUTOMATIC_IRRIGATION)};
     REQUIRE(stored_automatic != nullptr);
     CHECK(stored_automatic->value == 0);
 }
@@ -555,7 +555,7 @@ TEST_CASE("a save that lands clears a read fault the load raised") {
     Fixture fixture{};
     seed_stored_set({});
     nvs_stub_read_error = ESP_ERR_NVS_INVALID_HANDLE;
-    nvs_stub_read_error_key = KEY_PUMP_DURATION_US;
+    nvs_stub_read_error_key = KEY_IRRIGATION_RUN_LENGTH_US;
     fixture.store.init();
     REQUIRE(sink.holds(fault_definitions::SETTINGS_READ_FAILED.code));
 
@@ -569,7 +569,7 @@ TEST_CASE("a save that fails leaves a read fault the load raised") {
     Fixture fixture{};
     seed_stored_set({});
     nvs_stub_read_error = ESP_ERR_NVS_INVALID_HANDLE;
-    nvs_stub_read_error_key = KEY_PUMP_DURATION_US;
+    nvs_stub_read_error_key = KEY_IRRIGATION_RUN_LENGTH_US;
     fixture.store.init();
 
     fixture.store.mark_dirty();

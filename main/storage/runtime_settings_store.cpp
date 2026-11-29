@@ -20,13 +20,13 @@ constexpr char TAG[]{"RUNTIME_SETTINGS_STORE"};
 // NVS refuses a name longer than 15 characters rather than shortening it
 constexpr char NAMESPACE[]{"runtime"};
 constexpr char KEY_VERSION[]{"version"};
-constexpr char KEY_SENSOR_TARGET[]{"sensorTarget"};
-constexpr char KEY_SENSOR_DEADBAND[]{"sensorDeadband"};
+constexpr char KEY_MOISTURE_TARGET[]{"moistTarget"};
+constexpr char KEY_MOISTURE_DEADBAND[]{"moistDeadband"};
 constexpr char KEY_SENSOR_ADC_MIN[]{"sensorAdcMin"};
 constexpr char KEY_SENSOR_ADC_MAX[]{"sensorAdcMax"};
-constexpr char KEY_PUMP_DURATION_US[]{"pumpDurationUs"};
-constexpr char KEY_PUMP_WAIT_TIME_US[]{"pumpWaitTimeUs"};
-constexpr char KEY_PUMP_AUTOMATIC[]{"pumpAutomatic"};
+constexpr char KEY_IRRIGATION_RUN_LENGTH_US[]{"irrigationRun"};
+constexpr char KEY_IRRIGATION_WAIT_TIME_US[]{"irrigationWait"};
+constexpr char KEY_AUTOMATIC_IRRIGATION[]{"autoIrrigation"};
 
 // A missing key is normal on a fresh device or after a version bump, and stays
 // silent. Any other error means a stored value could not be read, and the
@@ -68,49 +68,49 @@ void RuntimeSettingsStore::load() const {
         // Through the setters, which bound corrupt flash values like any other
         // input. The band is set as a pair, because each half judged against the
         // other's default could refuse a pair that is valid together.
-        const std::optional<float> sensor_target{
-            stored(nvs_.get_float(KEY_SENSOR_TARGET), KEY_SENSOR_TARGET, unreadable)
+        const std::optional<float> moisture_target{
+            stored(nvs_.get_float(KEY_MOISTURE_TARGET), KEY_MOISTURE_TARGET, unreadable)
         };
-        const std::optional<float> sensor_deadband{
-            stored(nvs_.get_float(KEY_SENSOR_DEADBAND), KEY_SENSOR_DEADBAND, unreadable)
+        const std::optional<float> moisture_deadband{
+            stored(nvs_.get_float(KEY_MOISTURE_DEADBAND), KEY_MOISTURE_DEADBAND, unreadable)
         };
-        if (sensor_target || sensor_deadband) {
-            if (!runtime_settings_.set_sensor_band(
-                    sensor_target.value_or(runtime_settings_.sensor_target()),
-                    sensor_deadband.value_or(runtime_settings_.sensor_deadband())
+        if (moisture_target || moisture_deadband) {
+            if (!runtime_settings_.set_moisture_band(
+                    moisture_target.value_or(runtime_settings_.moisture_target()),
+                    moisture_deadband.value_or(runtime_settings_.moisture_deadband())
                 )) {
                 ESP_LOGW(
                     TAG,
                     "Stored %s/%s rejected, keeping defaults",
-                    KEY_SENSOR_TARGET,
-                    KEY_SENSOR_DEADBAND
+                    KEY_MOISTURE_TARGET,
+                    KEY_MOISTURE_DEADBAND
                 );
             }
         }
         load_sensor_calibration(unreadable);
-        if (const std::optional<std::int64_t> pump_duration_us{
-                stored(nvs_.get_i64(KEY_PUMP_DURATION_US), KEY_PUMP_DURATION_US, unreadable)
-            }) {
-            if (!runtime_settings_.set_pump_duration(*pump_duration_us)) {
-                ESP_LOGW(TAG, "Stored %s rejected, keeping default", KEY_PUMP_DURATION_US);
+        if (const std::optional<std::int64_t> irrigation_run_length_us{stored(
+                nvs_.get_i64(KEY_IRRIGATION_RUN_LENGTH_US), KEY_IRRIGATION_RUN_LENGTH_US, unreadable
+            )}) {
+            if (!runtime_settings_.set_irrigation_run_length(*irrigation_run_length_us)) {
+                ESP_LOGW(TAG, "Stored %s rejected, keeping default", KEY_IRRIGATION_RUN_LENGTH_US);
             }
         }
-        if (const std::optional<std::int64_t> pump_wait_time_us{
-                stored(nvs_.get_i64(KEY_PUMP_WAIT_TIME_US), KEY_PUMP_WAIT_TIME_US, unreadable)
-            }) {
-            if (!runtime_settings_.set_pump_wait_time(*pump_wait_time_us)) {
-                ESP_LOGW(TAG, "Stored %s rejected, keeping default", KEY_PUMP_WAIT_TIME_US);
+        if (const std::optional<std::int64_t> irrigation_wait_time_us{stored(
+                nvs_.get_i64(KEY_IRRIGATION_WAIT_TIME_US), KEY_IRRIGATION_WAIT_TIME_US, unreadable
+            )}) {
+            if (!runtime_settings_.set_irrigation_wait_time(*irrigation_wait_time_us)) {
+                ESP_LOGW(TAG, "Stored %s rejected, keeping default", KEY_IRRIGATION_WAIT_TIME_US);
             }
         }
         // Stored as 0 or 1, and any other value is refused like one out of
         // bounds.
-        if (const std::optional<std::uint32_t> pump_automatic{
-                stored(nvs_.get_u32(KEY_PUMP_AUTOMATIC), KEY_PUMP_AUTOMATIC, unreadable)
+        if (const std::optional<std::uint32_t> automatic_irrigation{
+                stored(nvs_.get_u32(KEY_AUTOMATIC_IRRIGATION), KEY_AUTOMATIC_IRRIGATION, unreadable)
             }) {
-            if (*pump_automatic <= 1) {
-                runtime_settings_.set_pump_automatic(*pump_automatic == 1);
+            if (*automatic_irrigation <= 1) {
+                runtime_settings_.set_automatic_irrigation(*automatic_irrigation == 1);
             } else {
-                ESP_LOGW(TAG, "Stored %s rejected, keeping default", KEY_PUMP_AUTOMATIC);
+                ESP_LOGW(TAG, "Stored %s rejected, keeping default", KEY_AUTOMATIC_IRRIGATION);
             }
         }
     } else {
@@ -192,13 +192,13 @@ void RuntimeSettingsStore::save() const {
     // bounds every value through the setters, the band and the calibration each
     // as a pair.
     const bool written{
-        nvs_.set_float(KEY_SENSOR_TARGET, runtime_settings_.sensor_target()) &&
-        nvs_.set_float(KEY_SENSOR_DEADBAND, runtime_settings_.sensor_deadband()) &&
+        nvs_.set_float(KEY_MOISTURE_TARGET, runtime_settings_.moisture_target()) &&
+        nvs_.set_float(KEY_MOISTURE_DEADBAND, runtime_settings_.moisture_deadband()) &&
         nvs_.set_u32(KEY_SENSOR_ADC_MIN, runtime_settings_.sensor_calibration().adc_min) &&
         nvs_.set_u32(KEY_SENSOR_ADC_MAX, runtime_settings_.sensor_calibration().adc_max) &&
-        nvs_.set_i64(KEY_PUMP_DURATION_US, runtime_settings_.pump_duration()) &&
-        nvs_.set_i64(KEY_PUMP_WAIT_TIME_US, runtime_settings_.pump_wait_time()) &&
-        nvs_.set_u32(KEY_PUMP_AUTOMATIC, runtime_settings_.pump_automatic() ? 1 : 0) &&
+        nvs_.set_i64(KEY_IRRIGATION_RUN_LENGTH_US, runtime_settings_.irrigation_run_length()) &&
+        nvs_.set_i64(KEY_IRRIGATION_WAIT_TIME_US, runtime_settings_.irrigation_wait_time()) &&
+        nvs_.set_u32(KEY_AUTOMATIC_IRRIGATION, runtime_settings_.automatic_irrigation() ? 1 : 0) &&
         nvs_.set_u32(KEY_VERSION, config_.version) && nvs_.commit()
     };
     if (written) {
