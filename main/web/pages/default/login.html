@@ -2,140 +2,97 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Plant watering</title>
 <style>
+  /* Before login there is no soil state, so the accent is the healthy green */
   :root {
-    --bg: #f1f0ec;
-    --edge: #d6d3cb;
-    --ink: #3a3732;
-    --ink-2: #5f5b54;
-    --ink-3: #716d66;
-    --brand: #2f7d5b;
-    --brand-ink: #2f7d5b;
-    --state-error-ink: #b83a3a;
-    --state-error-tint: rgba(184, 58, 58, 0.09);
-    --field-height: 36px;
+    --page: #dfe1e2;
+    --ink: #212426;
+    --ink-2: #46494d;
+    --ink-3: #63676b;
+    --on-accent: #f8f9fa;
+    --accent: #3f8a6c;
+    --accent-ink: #276b51;
+    --field: #d9dcdd;
+    --field-edge: #bec2c5;
+    --error-bg: #ecd3d2;
+    --error-fg: #933737;
     color-scheme: light;
   }
-  /* The OS preference decides until the dashboard's theme button stores a choice. */
+  /* The OS preference decides until the dashboard's theme button stores a choice */
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #121211;
-      --ink: #dcd9d2;
-      --ink-2: #aaa69e;
-      --ink-3: #85827b;
-      --edge: #3a3834;
-      --brand: #1f5a40;
-      --brand-ink: #5cc494;
-      --state-error-ink: #ef7474;
-      --state-error-tint: rgba(239, 116, 116, 0.12);
+      --page: #121314;
+      --ink: #e3e5e7;
+      --ink-2: #a9adb1;
+      --ink-3: #81868b;
+      --on-accent: #fafbfc;
+      --accent: #2b6a51;
+      --accent-ink: #7acfa9;
+      --field: #17191b;
+      --field-edge: #34383b;
+      --error-bg: #4b2828;
+      --error-fg: #f2b5b5;
       color-scheme: dark;
     }
   }
   /* A stored dark choice, which a light OS preference must not undo */
   :root[data-theme="dark"] {
-    --bg: #121211;
-    --ink: #dcd9d2;
-    --ink-2: #aaa69e;
-    --ink-3: #85827b;
-    --edge: #3a3834;
-    --brand: #1f5a40;
-    --brand-ink: #5cc494;
-    --state-error-ink: #ef7474;
-    --state-error-tint: rgba(239, 116, 116, 0.12);
+    --page: #121314;
+    --ink: #e3e5e7;
+    --ink-2: #a9adb1;
+    --ink-3: #81868b;
+    --on-accent: #fafbfc;
+    --accent: #2b6a51;
+    --accent-ink: #7acfa9;
+    --field: #17191b;
+    --field-edge: #34383b;
+    --error-bg: #4b2828;
+    --error-fg: #f2b5b5;
     color-scheme: dark;
   }
 
   *, *::before, *::after { box-sizing: border-box; }
-  body, h1, p { margin: 0; }
-  body {
-    min-height: 100vh;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    font-size: 14px;
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-  }
+  body, h1, h2, p { margin: 0; }
+  body { min-height: 100dvh; background: var(--page); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
   button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 
-  .column { width: 100%; max-width: 380px; margin: 0 auto; padding: 0 16px; }
+  .container { width: 100%; margin: 0 auto; padding: 0 16px; }
+  @media (min-width: 576px) { .container { max-width: 540px; padding: 0 12px; } }
+  @media (min-width: 768px) { .container { max-width: 720px; } }
+  @media (min-width: 992px) { .container { max-width: 960px; } }
 
-  .bar { background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.05)) var(--brand); color: #fff; }
-  .bar__inner { padding-top: 18px; padding-bottom: 18px; }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .brand__title { font-size: 16px; font-weight: 600; }
+  /* Top bar, with nothing in it to reach before login */
+  .header { display: flex; align-items: center; height: 56px; }
+  .header__brand { display: flex; align-items: center; gap: 10px; color: var(--accent-ink); }
+  .header__title { color: var(--ink); font-size: 15px; font-weight: 600; }
 
-  .login { padding-top: 32px; padding-bottom: 32px; }
-  .login__lead { margin-bottom: 16px; font-size: 14px; color: var(--ink); }
-  .alert {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin-bottom: 16px;
-    padding: 12px 16px;
-    border-radius: 8px;
-    background: var(--state-error-tint);
-    color: var(--state-error-ink);
-    font-size: 14px;
-    font-weight: 500;
-  }
+  /* The login: a narrow centred column */
+  .login { width: 100%; max-width: 380px; margin: 0 auto; padding: 56px 0 48px; }
+  .login__title { font-size: 32px; font-weight: 250; letter-spacing: -0.02em; text-align: center; }
+  .login__lead { margin-top: 2px; color: var(--ink-3); font-size: 13px; text-align: center; }
+  .alert { display: flex; align-items: flex-start; gap: 8px; margin-top: 24px; padding: 10px 14px 10px 12px; border-radius: 12px; background: var(--error-bg); color: var(--error-fg); font-size: 13px; font-weight: 500; animation: alert-in 0.25s cubic-bezier(0.32, 0.72, 0, 1); }
   .alert:empty { display: none; }
-  .alert::before { content: "!"; flex: none; display: grid; place-items: center; width: 14px; height: 14px; margin-top: 4px; border-radius: 50%; background: var(--state-error-ink); color: var(--bg); font-size: 10px; font-weight: 700; line-height: 1; }
+  .alert::before { content: ""; flex: none; width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: currentColor; }
+  @keyframes alert-in { from { opacity: 0; transform: translateY(-4px); } }
 
-  .form { display: flex; flex-direction: column; gap: 16px; }
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    font-size: 14px;
-    color: var(--ink-2);
-  }
-  .field__input {
-    width: 100%;
-    height: var(--field-height);
-    padding: 0 12px;
-    border: 1px solid var(--edge);
-    border-radius: 8px;
-    background: transparent;
-    color: var(--ink);
-    font-size: 14px;
-    font-weight: 500;
-    outline: none;
-  }
-  .field__input:focus-visible {
-    border-color: var(--brand-ink);
-    box-shadow: inset 0 0 0 1px var(--brand-ink);
-  }
+  .form { display: grid; gap: 16px; margin-top: 28px; }
+  .field { display: grid; gap: 6px; color: var(--ink-2); font-size: 13px; }
+  .field__input { width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--field-edge); border-radius: 12px; background: var(--field); color: var(--ink); font-size: 14px; outline: none; }
+  .field__input:focus-visible { border-color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-ink); }
+  .submit { height: 46px; margin-top: 8px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
+  .submit:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 88%, #000); }
+  .submit:disabled { cursor: default; opacity: 0.5; }
 
-  .submit {
-    height: var(--field-height);
-    border: 0;
-    border-radius: 8px;
-    background: var(--brand);
-    color: #fff;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .submit:not(:disabled):hover { background: color-mix(in srgb, var(--brand) 88%, #000); }
-  .submit:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 2px; }
-  .submit:disabled {
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--edge);
-    color: var(--ink-3);
-    cursor: default;
-  }
-
-  @media (pointer: coarse) {
-    :root { --field-height: 44px; }
-    /* iOS zooms into a field whose text is below 16px. */
-    .field__input { font-size: 16px; }
-  }
+  /* iOS zooms into a field whose text is below 16px */
+  @media (pointer: coarse) { .field__input { font-size: 16px; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
 <script>
-  // Applied before the page paints, because a stored dark choice must never flash light.
+  // Before the first paint, or a stored dark theme flashes light.
   try {
     const stored = localStorage.getItem("theme");
     if (stored === "light" || stored === "dark") {
@@ -147,88 +104,88 @@
 </script>
 </head>
 <body>
-  <header class="bar">
-    <div class="bar__inner column">
-      <div class="brand">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5s-6.5 7.2-6.5 12a6.5 6.5 0 0 0 13 0c0-4.8-6.5-12-6.5-12z"/></svg>
-        <h1 class="brand__title">Plant watering</h1>
-      </div>
+  <header class="container header">
+    <div class="header__brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5s-6.5 7.2-6.5 12a6.5 6.5 0 0 0 13 0c0-4.8-6.5-12-6.5-12z"/></svg>
+      <h1 class="header__title">Plant watering</h1>
     </div>
   </header>
 
-  <main class="login column">
-    <p class="login__lead">Log in to reach this device.</p>
-    <p class="alert" id="alert" role="status" aria-live="polite"></p>
+  <main class="container">
+    <section class="login" aria-labelledby="loginTitle">
+      <h2 class="login__title" id="loginTitle">Log in</h2>
+      <p class="login__lead">to reach this device</p>
+      <p class="alert" id="alert" role="status"></p>
 
-    <form class="form" id="form" autocomplete="on">
-      <label class="field">
-        Username
-        <input class="field__input" id="user" name="username" autocomplete="username" autocapitalize="none"
-               autocorrect="off" spellcheck="false" required>
-      </label>
-      <label class="field">
-        Password
-        <input class="field__input" id="password" name="password" type="password"
-               autocomplete="current-password" required>
-      </label>
-      <button class="submit" id="submit" type="submit">Log in</button>
-    </form>
+      <form class="form" id="form">
+        <label class="field">
+          Username
+          <input class="field__input" id="user" name="username" autocomplete="username" autocapitalize="none"
+                 autocorrect="off" spellcheck="false" required>
+        </label>
+        <label class="field">
+          Password
+          <input class="field__input" id="password" name="password" type="password"
+                 autocomplete="current-password" required>
+        </label>
+        <button class="submit" id="submit" type="submit">Log in</button>
+      </form>
+    </section>
   </main>
 
 <script>
-  "use strict";
+  (function () {
+    "use strict";
 
-  const el = {
-    form: document.getElementById("form"),
-    user: document.getElementById("user"),
-    password: document.getElementById("password"),
-    submit: document.getElementById("submit"),
-    alert: document.getElementById("alert")
-  };
+    const el = {
+      form: document.getElementById("form"),
+      user: document.getElementById("user"),
+      password: document.getElementById("password"),
+      submit: document.getElementById("submit"),
+      alert: document.getElementById("alert")
+    };
 
-  const ERRORS = {
-    400: "The device could not read the login.",
-    401: "Wrong username or password.",
-    408: "The connection stalled on the way. Try again.",
-    413: "The device could not read the login.",
-    415: "The device could not read the login."
-  };
+    const ERRORS = {
+      400: "The device could not read the login.",
+      401: "Wrong username or password.",
+      408: "The connection stalled on the way. Try again.",
+      413: "The device could not read the login.",
+      415: "The device could not read the login."
+    };
 
-  // Wrong credentials clear the password. Any other failure keeps what was
-  // typed, since the same login may work on a retry.
-  function fail(text, wrongCredentials) {
-    el.alert.textContent = text;
-    if (wrongCredentials) {
-      el.password.value = "";
+    function fail(text, wrongCredentials) {
+      el.alert.textContent = text;
+      if (wrongCredentials) {
+        el.password.value = "";
+      }
+      el.password.focus();
+      el.submit.disabled = false;
     }
-    el.password.focus();
-    el.submit.disabled = false;
-  }
 
-  function submit(event) {
-    event.preventDefault();
-    el.submit.disabled = true;
-    el.alert.textContent = "";
+    function submit(event) {
+      event.preventDefault();
+      el.submit.disabled = true;
+      el.alert.textContent = "";
 
-    fetch("/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user: el.user.value, password: el.password.value })
-    })
-      .then((response) => {
-        if (response.ok) {
-          // The cookie came with this response, and the next load serves the
-          // dashboard. Log in stays off meanwhile.
-          window.location.assign("/");
-          return;
-        }
-        fail(ERRORS[response.status] || "The device answered " + response.status + ".", response.status === 401);
+      fetch("/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user: el.user.value, password: el.password.value })
       })
-      .catch(() => fail("No answer from the device.", false));
-  }
+        .then((response) => {
+          if (response.ok) {
+            // The answer set the session cookie. Log in stays off until the dashboard loads.
+            window.location.assign("/");
+            return;
+          }
+          fail(ERRORS[response.status] || "The device answered " + response.status + ".", response.status === 401);
+        })
+        .catch(() => fail("No answer from the device.", false));
+    }
 
-  el.form.addEventListener("submit", submit);
-  el.user.focus();
+    el.form.addEventListener("submit", submit);
+    el.user.focus();
+  }());
 </script>
 </body>
 </html>
