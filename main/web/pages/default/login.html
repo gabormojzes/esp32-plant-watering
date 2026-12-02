@@ -8,15 +8,15 @@
 <style>
   /* Before login there is no soil state, so the accent is the healthy green */
   :root {
-    --page: #dfe1e2;
+    --page: #eceeef;
     --ink: #212426;
     --ink-2: #46494d;
     --ink-3: #63676b;
     --on-accent: #f8f9fa;
     --accent: #3f8a6c;
     --accent-ink: #276b51;
-    --field: #d9dcdd;
-    --field-edge: #bec2c5;
+    --field: #f3f4f5;
+    --field-edge: #c9cdd0;
     --error-bg: #ecd3d2;
     --error-fg: #933737;
     color-scheme: light;
@@ -29,7 +29,7 @@
       --ink-2: #a9adb1;
       --ink-3: #81868b;
       --on-accent: #fafbfc;
-      --accent: #2b6a51;
+      --accent: #1f4d3b;
       --accent-ink: #7acfa9;
       --field: #17191b;
       --field-edge: #34383b;
@@ -45,7 +45,7 @@
     --ink-2: #a9adb1;
     --ink-3: #81868b;
     --on-accent: #fafbfc;
-    --accent: #2b6a51;
+    --accent: #1f4d3b;
     --accent-ink: #7acfa9;
     --field: #17191b;
     --field-edge: #34383b;
@@ -98,7 +98,7 @@
     if (stored === "light" || stored === "dark") {
       document.documentElement.dataset.theme = stored;
     }
-  } catch (error) {
+  } catch {
     // Storage may be blocked, leaving the OS preference in charge.
   }
 </script>

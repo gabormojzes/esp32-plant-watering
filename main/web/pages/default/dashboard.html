@@ -7,10 +7,10 @@
 <title>Plant watering</title>
 <style>
   :root {
-    --page: #dfe1e2;
-    --surface: #d4d7d8;
-    --surface-2: #cacdcf;
-    --line: #c7cacc;
+    --page: #eceeef;
+    --surface: #e1e4e5;
+    --surface-2: #d6d9db;
+    --line: #d0d3d5;
     --ink: #212426;
     --ink-2: #46494d;
     --ink-3: #63676b;
@@ -23,10 +23,13 @@
     --chip-error-fg: #933737;
     --chip-warning-bg: #eedfc6;
     --chip-warning-fg: #784f18;
-    --field: #d9dcdd;
-    --field-edge: #bec2c5;
+    --field: #f3f4f5;
+    --field-edge: #c9cdd0;
     --r-ctl: 999px;
     --r-ctl-small: 12px;
+    --bar: 56px;
+    --dock: calc(62px + env(safe-area-inset-bottom));
+    --ease: cubic-bezier(0.32, 0.72, 0, 1);
     --s-none: #7e8286;
     --s-none-ink: #575b5f;
     --s-none-soft: rgba(87, 91, 95, 0.15);
@@ -64,21 +67,19 @@
       --chip-warning-fg: #edca8e;
       --field: #17191b;
       --field-edge: #34383b;
-      --r-ctl: 999px;
-      --r-ctl-small: 12px;
       --s-none: #3e4246;
       --s-none-ink: #a1a5aa;
       --s-none-soft: rgba(161, 165, 170, 0.15);
-      --s-ok: #2b6a51;
+      --s-ok: #1f4d3b;
       --s-ok-ink: #7acfa9;
       --s-ok-soft: rgba(122, 207, 169, 0.15);
-      --s-warning: #87591f;
+      --s-warning: #614016;
       --s-warning-ink: #ebb068;
       --s-warning-soft: rgba(235, 176, 104, 0.15);
-      --s-wet: #30588d;
+      --s-wet: #233f66;
       --s-wet-ink: #8cb4ee;
       --s-wet-soft: rgba(140, 180, 238, 0.15);
-      --s-error: #873838;
+      --s-error: #612828;
       --s-error-ink: #ef9a9a;
       --s-error-soft: rgba(239, 154, 154, 0.15);
       color-scheme: dark;
@@ -103,21 +104,19 @@
     --chip-warning-fg: #edca8e;
     --field: #17191b;
     --field-edge: #34383b;
-    --r-ctl: 999px;
-    --r-ctl-small: 12px;
     --s-none: #3e4246;
     --s-none-ink: #a1a5aa;
     --s-none-soft: rgba(161, 165, 170, 0.15);
-    --s-ok: #2b6a51;
+    --s-ok: #1f4d3b;
     --s-ok-ink: #7acfa9;
     --s-ok-soft: rgba(122, 207, 169, 0.15);
-    --s-warning: #87591f;
+    --s-warning: #614016;
     --s-warning-ink: #ebb068;
     --s-warning-soft: rgba(235, 176, 104, 0.15);
-    --s-wet: #30588d;
+    --s-wet: #233f66;
     --s-wet-ink: #8cb4ee;
     --s-wet-soft: rgba(140, 180, 238, 0.15);
-    --s-error: #873838;
+    --s-error: #612828;
     --s-error-ink: #ef9a9a;
     --s-error-soft: rgba(239, 154, 154, 0.15);
     color-scheme: dark;
@@ -132,7 +131,6 @@
   body, h1, h2, h3, p, dl, dd, pre { margin: 0; }
   [hidden] { display: none !important; }
   html { scrollbar-gutter: stable; }
-  :root { --bar: 56px; --dock: calc(62px + env(safe-area-inset-bottom)); --ease: cubic-bezier(0.32, 0.72, 0, 1); }
   :root[data-panel] body { overflow: hidden; }
   body { min-height: 100dvh; background: var(--page); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
   button, input, select { font: inherit; color: inherit; }
@@ -152,29 +150,27 @@
 
   /* Top bar */
   .topbar { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid var(--line); background: var(--page); }
-  /* On the home the coloured block meets the bar directly, so the bar drops its line there */
-  :root:not([data-panel]) .topbar { border-bottom-color: transparent; }
   .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: var(--bar); }
   .header__brand { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--accent-ink); transition: color 0.6s; }
   .header__title { flex: none; color: var(--ink); font-size: 15px; font-weight: 600; }
   /* The device's name after the title, so each plant's page says whose it is; it gives way first when the bar fills */
   .header__device { min-width: 0; overflow: hidden; color: var(--ink-2); font-size: 15px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
   .header__device:empty { display: none; }
-  .header__title + .header__device::before { content: "/"; margin-right: 10px; color: var(--ink-3); font-weight: 400; }
+  .header__title + .header__device::before { content: "\00b7"; margin-right: 10px; color: var(--ink-3); font-weight: 400; }
   .header__tools { display: flex; flex: none; align-items: center; gap: 4px; color: var(--ink-2); }
   @media (max-width: 575.98px) { .header__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .header__title + .header__device::before { content: none; } }
   .status { display: flex; align-items: center; gap: 6px; }
-  .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--surface); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--r-ctl); background: var(--surface); font-size: 12px; font-weight: 600; white-space: nowrap; }
   .chip__dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: 0.8; }
   .chip[data-tone="error"] { background: var(--chip-error-bg); color: var(--chip-error-fg); }
   .chip[data-tone="warning"] { background: var(--chip-warning-bg); color: var(--chip-warning-fg); }
   .chip[data-tone="plain"] { width: 28px; padding: 0; justify-content: center; background: none; }
-  .icon-button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 999px; background: none; }
+  .icon-button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--r-ctl); background: none; }
   .icon-button:hover { background: var(--surface); }
   .theme svg { display: none; }
   .theme[data-choice="system"] [data-icon="system"], .theme[data-choice="light"] [data-icon="light"], .theme[data-choice="dark"] [data-icon="dark"] { display: block; }
 
-  .count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); font-size: 11px; font-weight: 600; line-height: 20px; text-align: center; }
+  .count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-ctl); background: var(--surface-2); color: var(--ink-2); font-size: 11px; font-weight: 600; line-height: 20px; text-align: center; }
   .count[data-tone="error"] { background: var(--chip-error-bg); color: var(--chip-error-fg); }
   .count[data-tone="warning"] { background: var(--chip-warning-bg); color: var(--chip-warning-fg); }
 
@@ -194,7 +190,7 @@
   :root .panel { opacity: 0; transform: translateY(12px); transition: opacity 0.3s var(--ease), transform 0.45s var(--ease), visibility 0s 0.3s; }
   :root .panel[data-open] { opacity: 1; transform: none; transition: opacity 0.35s var(--ease) 0.05s, transform 0.5s var(--ease) 0.05s; }
 
-  /* The dock at the foot opens each page; it stays neutral, the block at the top carries the state's colour */
+  /* The dock at the foot opens each page; it stays neutral, the reading above carries the state's colour */
   .dock { position: fixed; z-index: 35; right: 0; bottom: 0; left: 0; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line); background: var(--page); }
   .dock__row { display: grid; grid-template-columns: repeat(3, 1fr); width: min(420px, 100%); margin: 0 auto; }
   .dock__item { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; height: 62px; padding: 0; border: 0; background: none; color: var(--ink-3); font-size: 12px; font-weight: 500; transition: color 0.25s, background-color 0.25s; }
@@ -212,20 +208,20 @@
   .chart { position: relative; height: 240px; --chart-trace: var(--accent-ink); --chart-fill: color-mix(in srgb, var(--accent-ink) 14%, transparent); --chart-band: var(--accent-soft); --chart-target: var(--accent-ink); --chart-run: color-mix(in srgb, var(--ink) 8%, transparent); --chart-grid: var(--line); --chart-label: var(--ink-3); }
   .chart canvas { display: block; width: 100%; height: 100%; }
 
-  .faults { display: grid; gap: 24px 56px; }
+  .faults { display: grid; gap: 18px 40px; }
   @media (min-width: 768px) { .faults { grid-template-columns: 1fr 1fr; } }
   .faults__title { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--ink-2); font-size: 13px; font-weight: 600; }
-  .faults__count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--surface-2); font-size: 11px; line-height: 18px; text-align: center; }
+  .faults__count { min-width: 20px; padding: 0 6px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: 11px; line-height: 18px; text-align: center; }
   .faults__list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
   .faults__line { --severity: var(--ink-3); display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-radius: var(--r-ctl-small); background: var(--surface); }
   .faults__line[data-severity="error"] { --severity: var(--s-error-ink); }
   .faults__line[data-severity="warning"] { --severity: var(--s-warning-ink); }
-  .faults__line[data-active="false"] { --severity: var(--ink-3); background: none; }
+  .faults__line[data-active="false"] { --severity: var(--ink-3); }
   .faults__icon { display: grid; place-items: center; color: var(--severity); }
   .faults__code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
   .faults__line[data-active="false"] .faults__code { color: var(--ink-3); }
   /* The severity as a small pill at the row's end, in its own colour while the fault is active */
-  .faults__kind { height: 22px; padding: 0 9px; border-radius: 999px; background: var(--surface-2); color: var(--ink-3); font-size: 12px; font-weight: 600; line-height: 22px; text-transform: capitalize; }
+  .faults__kind { height: 22px; padding: 0 9px; border-radius: var(--r-ctl); background: var(--surface-2); color: var(--ink-3); font-size: 12px; font-weight: 600; line-height: 22px; text-transform: capitalize; }
   .faults__line[data-active="true"][data-severity="error"] .faults__kind { background: var(--chip-error-bg); color: var(--chip-error-fg); }
   .faults__line[data-active="true"][data-severity="warning"] .faults__kind { background: var(--chip-warning-bg); color: var(--chip-warning-fg); }
   .faults__none, .empty { color: var(--ink-3); font-size: 13px; }
@@ -255,17 +251,18 @@
   .setting__box:focus-within { border-color: var(--accent-ink); }
   .setting__box input { flex: 1; min-width: 0; height: 100%; padding: 0 10px; border: 0; background: none; text-align: center; outline: none; }
   .setting__box input[type="number"] { appearance: textfield; }
-  .setting__box input::-webkit-inner-spin-button, .setting__box input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .setting__box input::-webkit-inner-spin-button, .setting__box input::-webkit-outer-spin-button { appearance: none; margin: 0; }
   .setting__value { display: flex; flex: 1; align-items: baseline; justify-content: center; min-width: 0; }
   .setting__value input { flex: none; width: 2ch; padding: 0; text-align: right; }
   .setting__unit { margin-left: 3px; color: var(--ink-2); font-size: 12px; }
   .setting__step { flex: none; width: 38px; height: 100%; border: 0; background: none; color: var(--ink-2); font-size: 17px; }
+  .setting__step:focus-visible { outline-offset: -2px; }
   .setting__step:hover { background: var(--surface); }
   .setting__choices { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; }
   .setting__choice { position: relative; display: grid; place-items: center; height: 100%; border-radius: calc(var(--r-ctl-small) - 3px); color: var(--ink-2); cursor: pointer; }
   .setting__choice input { position: absolute; opacity: 0; pointer-events: none; }
   .setting__choice:has(input:checked) { font-weight: 600; }
-  .setting__choice[data-choice="on"]:has(input:checked) { background: var(--s-ok); color: var(--on-accent); }
+  .setting__choice[data-choice="on"]:has(input:checked) { background: var(--accent); color: var(--on-accent); transition: background-color 0.6s; }
   .setting__choice[data-choice="off"]:has(input:checked) { background: var(--neutral); color: var(--neutral-ink); }
   .setting__choice:has(input:focus-visible) { outline: 2px solid var(--accent-ink); }
   .settings__clock { display: flex; align-items: baseline; gap: 10px; margin-bottom: 16px; }
@@ -282,6 +279,7 @@
   .settings__note[data-tone="busy"]::before { animation: breathe 1s ease-in-out infinite; }
   .settings__note[data-tone="ok"] { background: var(--s-ok-soft); color: var(--s-ok-ink); }
   .settings__note[data-tone="error"] { background: var(--chip-error-bg); color: var(--chip-error-fg); }
+  @keyframes breathe { 50% { opacity: 0.45; } }
   @keyframes note-in { from { opacity: 0; transform: translateX(6px); } }
   .settings__save { height: 40px; padding: 0 24px; border: 0; border-radius: var(--r-ctl); background: var(--accent); color: var(--on-accent); font-weight: 600; transition: background-color 0.6s; }
   .settings__save:disabled { cursor: default; opacity: 0.4; }
@@ -294,13 +292,12 @@
   .savebar__row .settings__note { margin-right: auto; }
   .savebar__text { margin-right: auto; color: var(--ink-2); font-size: 13px; }
   .savebar__row .settings__note:not(:empty) + .savebar__text { display: none; }
-  .savebar__discard { height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font-weight: 500; }
+  .savebar__discard { height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-ctl); background: none; color: var(--ink-2); font-weight: 500; }
   .savebar__discard:hover { background: var(--surface); color: var(--ink); }
   .savebar__discard:disabled { cursor: default; opacity: 0.4; }
 
   /* Details: a row of tabs, the picked part under it */
-  .tabs { display: flex; gap: 24px; margin-bottom: 18px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
-  .tabs { --fade-start: 0px; --fade-end: 0px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent); }
+  .tabs { display: flex; gap: 24px; margin-bottom: 18px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; --fade-start: 0px; --fade-end: 0px; mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent); }
   .tabs[data-more-start] { --fade-start: 40px; }
   .tabs[data-more-end] { --fade-end: 40px; }
   .tabs__tab { position: relative; flex: none; height: 40px; padding: 0; border: 0; background: none; color: var(--ink-3); font-weight: 500; white-space: nowrap; transition: color 0.2s; }
@@ -310,39 +307,41 @@
   .tabs__panel { animation: tab-in 0.3s var(--ease); }
   @keyframes tab-in { from { opacity: 0; transform: translateY(4px); } }
 
-  /* The home in two parts: a full-width block in the state's colour holding the reading takes the height
-     that is left, and the target and the pump's controls rest under it on the plain page */
-  .glance { display: flex; flex-direction: column; min-height: calc(100dvh - var(--bar)); padding-bottom: var(--dock); text-align: center; }
-  .glance__top { display: grid; flex: 1; place-content: center; justify-items: center; min-height: 300px; background: var(--accent); transition: background-color 0.6s; }
-  .glance__bottom { display: grid; justify-items: center; gap: 24px; padding: 67px 16px 71px; }
-  .reading { color: var(--on-accent); font-size: clamp(84px, 20.5vw, 156px); font-weight: 200; line-height: 1; letter-spacing: -0.05em; }
+  /* The home: the reading large in the state's colour, the state and target under it, and the pump's
+     controls below, centred in the height between the top bar and the dock */
+  .glance { display: flex; flex-direction: column; justify-content: center; min-height: calc(100dvh - var(--bar)); padding-bottom: calc(var(--dock) + 8px); text-align: center; }
+  .glance__summary { display: grid; justify-items: center; }
+  .reading { color: var(--accent-ink); font-size: clamp(78px, 19vw, 144px); font-weight: 200; line-height: 1; letter-spacing: -0.05em; transition: color 0.6s; }
   /* The decimals and the percent sign at the number's own size, set back by fading rather than shrinking */
-  .reading small { color: inherit; font-size: 1em; letter-spacing: -0.05em; opacity: 0.6; }
+  .reading small { color: inherit; font-size: 1em; letter-spacing: -0.05em; opacity: 0.5; }
   .reading small:last-child { margin-left: 0.04em; }
-  /* The state as a pill on the block, as wide as its longest state, so a change of state leaves the pill the same size */
-  .glance__state { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 10em; height: 28px; margin-top: 8px; padding: 0 12px 0 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.16); color: var(--on-accent); font-size: 13px; font-weight: 600; }
+  /* The state as a soft pill in its own colour, a fixed width, so a change of state leaves it the same size */
+  .glance__state { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 10em; height: 28px; margin-top: 14px; padding: 0 12px 0 10px; border-radius: var(--r-ctl); background: var(--accent-soft); color: var(--accent-ink); font-size: 13px; font-weight: 600; transition: background-color 0.6s, color 0.6s; }
   .glance__state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-  .glance__target { color: var(--ink-3); font-size: 13px; }
+  .glance__target { margin-top: 14px; color: var(--ink-3); font-size: 13px; }
+  .glance__sep { margin: 0 8px; }
   .glance__target b { color: var(--ink); font-weight: 600; }
 
-  /* The pump: the water request and both switches as separate buttons, its phase and time under them */
-  .pump { display: grid; justify-items: center; gap: 16px; width: 100%; }
-  .controls { display: flex; align-items: center; gap: 8px; max-width: 100%; }
+  /* The pump: the water request and both switches in one bar, its phase and time under it */
+  .pump { display: grid; justify-items: center; gap: 16px; width: 100%; padding: 44px 16px 0; }
+  /* One bar round the request and the switches; its radius is the buttons' (23px) plus its padding, so the corners run concentric */
+  .controls { display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 10px; border-radius: 33px; background: var(--surface); }
   .pump__request [data-icon] { display: none; }
   .pump__request[data-request="run"] [data-icon="run"], .pump__request[data-request="stop"] [data-icon="stop"] { display: block; }
-  .pump__request:disabled { cursor: default; opacity: 0.5; }
-  @keyframes breathe { 50% { opacity: 0.45; } }
-  /* As wide as its longest label, so Water now, Stop and Not sent leave the row still */
-  .pump__request { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 10px; width: 148px; height: 46px; padding: 0; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 600; transition: background-color 0.6s; }
+  .pump__request[aria-disabled="true"] { cursor: default; opacity: 0.5; }
+  /* A fixed width, so a change of label leaves the row still */
+  .pump__request { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 10px; width: 148px; height: 46px; padding: 0; border: 0; border-radius: var(--r-ctl); background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 600; transition: background-color 0.6s; }
   .pump__request[data-request="stop"] { background: var(--neutral); color: var(--neutral-ink); }
-  .toggle { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--surface); font-weight: 500; }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px; border: 0; border-radius: var(--r-ctl); background: none; font-weight: 500; }
   .toggle:hover { background: var(--surface-2); }
   /* The quiet window's hours as a second, quieter line under its name */
   .toggle__text { display: grid; line-height: 1.25; text-align: left; }
+  /* The name keeps the width of its own label while a note takes its place, so the switch and the bar round it stay still */
+  .toggle__name::after { content: attr(data-label); display: block; height: 0; overflow: hidden; visibility: hidden; }
   .toggle__hint { color: var(--ink-3); font-size: 12px; }
   .toggle__hint:empty { display: none; }
-  .toggle:disabled { cursor: default; opacity: 0.6; }
-  .toggle__switch { position: relative; flex: none; width: 30px; height: 18px; border-radius: 999px; background: var(--track); transition: background-color 0.25s; }
+  .toggle[aria-disabled="true"] { cursor: default; opacity: 0.6; }
+  .toggle__switch { position: relative; flex: none; width: 30px; height: 18px; border-radius: var(--r-ctl); background: var(--track); transition: background-color 0.25s; }
   .toggle__switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--knob); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18); transition: left 0.25s var(--ease); }
   /* On takes the state's colour, and follows it as the state changes */
   .toggle[aria-pressed="true"] .toggle__switch { background: var(--accent); transition: background-color 0.6s; }
@@ -355,7 +354,7 @@
   }
 
   .pump__status { color: var(--ink-2); font-size: 13px; }
-  .pump__part + .pump__part::before { content: " \00b7  "; color: var(--ink-3); }
+  .pump__part + .pump__part::before { content: "\00b7"; margin: 0 8px; color: var(--ink-3); }
   .pump__phase, .pump__time { color: var(--ink); font-weight: 600; }
   .pump[data-phase="running"] .pump__phase { color: var(--accent-ink); animation: breathe 1.6s ease-in-out infinite; }
   .pump[data-phase="faulted"] .pump__phase { color: var(--s-error-ink); }
@@ -375,7 +374,7 @@
     if (stored === "light" || stored === "dark") {
       document.documentElement.dataset.theme = stored;
     }
-  } catch (error) {
+  } catch {
     // Storage may be blocked, leaving the OS preference in charge.
   }
 </script>
@@ -401,16 +400,14 @@
   <main class="home">
     <section class="glance" aria-labelledby="soilTitle">
       <h2 class="visually-hidden" id="soilTitle">Soil moisture</h2>
-      <div class="glance__top">
+      <div class="glance__summary">
         <p class="reading"><span id="readingWhole">--</span><small id="readingDecimals">.--</small><small>%</small></p>
         <p class="glance__state" data-sum="state"></p>
-      </div>
-      <div class="glance__bottom">
         <p class="glance__target" data-sum="target"></p>
-        <div class="pump" id="pump" data-phase="none" role="group" aria-labelledby="pumpTitle">
-          <div class="controls"><button class="pump__request" id="pumpRequest" type="button" data-request="run" disabled><svg data-icon="run" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s-5.5 6.1-5.5 10.2a5.5 5.5 0 0 0 11 0C17.5 9.1 12 3 12 3z"/></svg><svg data-icon="stop" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/></svg><span id="pumpRequestText">Water now</span></button><button class="toggle" type="button" data-quick="automatic" aria-pressed="false"><span class="toggle__switch" aria-hidden="true"></span><span class="toggle__name" data-label="Automatic">Automatic</span></button><button class="toggle" type="button" data-quick="quiet" aria-pressed="false"><span class="toggle__switch" aria-hidden="true"></span><span class="toggle__text"><span class="toggle__name" data-label="Quiet window">Quiet window</span><small class="toggle__hint" data-sum="quietHours"></small></span></button></div>
-          <p class="pump__status"><span class="pump__part"><span class="pump__icon" aria-hidden="true"><svg class="pump__glyph" data-icon="running" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s-5.5 6.1-5.5 10.2a5.5 5.5 0 0 0 11 0C17.5 9.1 12 3 12 3z"/></svg><svg class="pump__glyph" data-icon="waiting" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3v3.5l5 5.5 5-5.5V3M7 21v-3.5l5-5.5 5 5.5V21"/></svg><svg class="pump__glyph" data-icon="ready" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><svg class="pump__glyph" data-icon="disabled" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg><svg class="pump__glyph" data-icon="faulted" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.6 20h18.8zM12 10v4M12 17h.01"/></svg><svg class="pump__glyph" data-icon="quiet" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></span><span id="pumpTitle">Pump</span> <b class="pump__phase" id="pumpPhase">&mdash;</b></span><span class="pump__part"><span id="pumpTimerTitle">&nbsp;</span> <b class="pump__time" id="pumpTimer">--</b></span></p>
-        </div>
+      </div>
+      <div class="pump" id="pump" data-phase="none" role="group" aria-labelledby="pumpTitle">
+        <div class="controls"><button class="pump__request" id="pumpRequest" type="button" data-request="run" aria-disabled="true"><svg data-icon="run" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s-5.5 6.1-5.5 10.2a5.5 5.5 0 0 0 11 0C17.5 9.1 12 3 12 3z"/></svg><svg data-icon="stop" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/></svg><span id="pumpRequestText">Water now</span></button><button class="toggle" type="button" data-quick="automatic" aria-pressed="false"><span class="toggle__switch" aria-hidden="true"></span><span class="toggle__name" data-label="Automatic">Automatic</span></button><button class="toggle" type="button" data-quick="quiet" aria-pressed="false"><span class="toggle__switch" aria-hidden="true"></span><span class="toggle__text"><span class="toggle__name" data-label="Quiet window">Quiet window</span><small class="toggle__hint" data-sum="quietHours"></small></span></button></div>
+        <p class="pump__status"><span class="pump__part"><span class="pump__icon" aria-hidden="true"><svg class="pump__glyph" data-icon="running" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s-5.5 6.1-5.5 10.2a5.5 5.5 0 0 0 11 0C17.5 9.1 12 3 12 3z"/></svg><svg class="pump__glyph" data-icon="waiting" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3v3.5l5 5.5 5-5.5V3M7 21v-3.5l5-5.5 5 5.5V21"/></svg><svg class="pump__glyph" data-icon="ready" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><svg class="pump__glyph" data-icon="disabled" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.8 12.8"/></svg><svg class="pump__glyph" data-icon="faulted" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.6 20h18.8zM12 10v4M12 17h.01"/></svg><svg class="pump__glyph" data-icon="quiet" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></span><span id="pumpTitle">Pump</span> <b class="pump__phase" id="pumpPhase">--</b></span><span class="pump__part"><span id="pumpTimerTitle">&nbsp;</span> <b class="pump__time" id="pumpTimer">--</b></span></p>
       </div>
     </section>
   </main>
@@ -423,130 +420,130 @@
     </div>
   </nav>
 
-  <section class="panel" id="historyPanel" data-panel="history" role="region" aria-label="History" tabindex="-1" inert>
-      <div class="panel__head"><h2 class="panel__title">History</h2><button class="icon-button" type="button" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      <div class="panel__scroll">
-        <div class="block__head"><p class="block__note" id="historyNote"></p><p class="stats"><span>Lowest<b id="statLow">--</b><small>%</small></span><span>Highest<b id="statHigh">--</b><small>%</small></span></p></div>
-        <div class="chart"><canvas id="chart" role="img" aria-label="Smoothed reading history"></canvas></div>
-      </div>
-    </section>
-  <section class="panel" id="faultsPanel" data-panel="faults" role="region" aria-label="Faults" tabindex="-1" inert>
-      <div class="panel__head"><h2 class="panel__title">Faults</h2><button class="icon-button" type="button" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      <div class="panel__scroll">
-        <div id="faults"></div>
-      </div>
-    </section>
-  <section class="panel" id="detailsPanel" data-panel="details" role="region" aria-label="Details" tabindex="-1" inert>
-      <div class="panel__head"><h2 class="panel__title">Details</h2><button class="icon-button" type="button" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      <div class="panel__scroll">
-        <div class="tabs" role="tablist" aria-label="Details"><button class="tabs__tab" type="button" role="tab" id="sensorTab" aria-controls="sensorPart" aria-selected="false" data-tab="sensor">Sensor</button><button class="tabs__tab" type="button" role="tab" id="irrigationTab" aria-controls="irrigationPart" aria-selected="false" data-tab="irrigation">Irrigation</button><button class="tabs__tab" type="button" role="tab" id="pumpTab" aria-controls="pumpPart" aria-selected="false" data-tab="pump">Pump</button><button class="tabs__tab" type="button" role="tab" id="deviceTab" aria-controls="devicePart" aria-selected="false" data-tab="device">Device</button><button class="tabs__tab" type="button" role="tab" id="networkTab" aria-controls="networkPart" aria-selected="false" data-tab="network">Network</button><button class="tabs__tab" type="button" role="tab" id="memoryTab" aria-controls="memoryPart" aria-selected="false" data-tab="memory">Memory</button><button class="tabs__tab" type="button" role="tab" id="frameTab" aria-controls="framePart" aria-selected="false" data-tab="frame">Last frame</button></div>
-        <div class="tabs__panel" id="sensorPart" role="tabpanel" aria-labelledby="sensorTab" hidden></div>
-        <div class="tabs__panel" id="irrigationPart" role="tabpanel" aria-labelledby="irrigationTab" hidden></div>
-        <div class="tabs__panel" id="pumpPart" role="tabpanel" aria-labelledby="pumpTab" hidden></div>
-        <div class="tabs__panel" id="devicePart" role="tabpanel" aria-labelledby="deviceTab" hidden></div>
-        <div class="tabs__panel" id="networkPart" role="tabpanel" aria-labelledby="networkTab" hidden></div>
-        <div class="tabs__panel" id="memoryPart" role="tabpanel" aria-labelledby="memoryTab" hidden></div>
-        <div class="tabs__panel" id="framePart" role="tabpanel" aria-labelledby="frameTab" hidden><pre class="frame" id="frame">{}</pre></div>
-      </div>
-    </section>
-  <section class="panel" id="settingsPanel" data-panel="settings" role="region" aria-label="Settings" tabindex="-1" inert>
-      <div class="panel__head"><h2 class="panel__title">Settings</h2><button class="icon-button" type="button" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      <div class="panel__scroll">
-        <div id="settings">
+  <section class="panel" id="historyPanel" data-panel="history" aria-label="History" tabindex="-1" inert>
+    <div class="panel__head"><h2 class="panel__title">History</h2><button class="icon-button" type="button" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="panel__scroll">
+      <div class="block__head"><p class="block__note" id="historyNote"></p><p class="stats"><span>Lowest<b id="statLow">--</b><small>%</small></span><span>Highest<b id="statHigh">--</b><small>%</small></span></p></div>
+      <div class="chart"><canvas id="chart" role="img" aria-label="Smoothed reading history"></canvas></div>
+    </div>
+  </section>
+  <section class="panel" id="faultsPanel" data-panel="faults" aria-label="Faults" tabindex="-1" inert>
+    <div class="panel__head"><h2 class="panel__title">Faults</h2><button class="icon-button" type="button" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="panel__scroll">
+      <div id="faults"></div>
+    </div>
+  </section>
+  <section class="panel" id="detailsPanel" data-panel="details" aria-label="Details" tabindex="-1" inert>
+    <div class="panel__head"><h2 class="panel__title">Details</h2><button class="icon-button" type="button" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="panel__scroll">
+      <div class="tabs" role="tablist" aria-label="Details"><button class="tabs__tab" type="button" role="tab" id="sensorTab" aria-controls="sensorPart" aria-selected="false" data-tab="sensor">Sensor</button><button class="tabs__tab" type="button" role="tab" id="irrigationTab" aria-controls="irrigationPart" aria-selected="false" data-tab="irrigation">Irrigation</button><button class="tabs__tab" type="button" role="tab" id="pumpTab" aria-controls="pumpPart" aria-selected="false" data-tab="pump">Pump</button><button class="tabs__tab" type="button" role="tab" id="deviceTab" aria-controls="devicePart" aria-selected="false" data-tab="device">Device</button><button class="tabs__tab" type="button" role="tab" id="networkTab" aria-controls="networkPart" aria-selected="false" data-tab="network">Network</button><button class="tabs__tab" type="button" role="tab" id="memoryTab" aria-controls="memoryPart" aria-selected="false" data-tab="memory">Memory</button><button class="tabs__tab" type="button" role="tab" id="frameTab" aria-controls="framePart" aria-selected="false" data-tab="frame">Last frame</button></div>
+      <div class="tabs__panel" id="sensorPart" role="tabpanel" aria-labelledby="sensorTab" hidden></div>
+      <div class="tabs__panel" id="irrigationPart" role="tabpanel" aria-labelledby="irrigationTab" hidden></div>
+      <div class="tabs__panel" id="pumpPart" role="tabpanel" aria-labelledby="pumpTab" hidden></div>
+      <div class="tabs__panel" id="devicePart" role="tabpanel" aria-labelledby="deviceTab" hidden></div>
+      <div class="tabs__panel" id="networkPart" role="tabpanel" aria-labelledby="networkTab" hidden></div>
+      <div class="tabs__panel" id="memoryPart" role="tabpanel" aria-labelledby="memoryTab" hidden></div>
+      <div class="tabs__panel" id="framePart" role="tabpanel" aria-labelledby="frameTab" hidden><pre class="frame" id="frame">{}</pre></div>
+    </div>
+  </section>
+  <section class="panel" id="settingsPanel" data-panel="settings" aria-label="Settings" tabindex="-1" inert>
+    <div class="panel__head"><h2 class="panel__title">Settings</h2><button class="icon-button" type="button" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="panel__scroll">
+      <div id="settings">
         <section class="block settings-block" aria-labelledby="irrigationTitle"><h3 class="block__title" id="irrigationTitle">Irrigation</h3>
-        <form class="settings__form" id="irrigationForm" novalidate>
-          <div class="settings__grid">
-            <div class="setting">
-              <label class="setting__label" for="setTarget">Moisture target</label>
-              <span class="setting__box"><button class="setting__step" type="button" data-step="-0.5" aria-label="Lower moisture target">&minus;</button><span class="setting__value"><input id="setTarget" type="number" min="0" max="100" step="0.1" inputmode="decimal"><span class="setting__unit">%</span></span><button class="setting__step" type="button" data-step="0.5" aria-label="Raise moisture target">+</button></span>
+          <form class="settings__form" id="irrigationForm" novalidate>
+            <div class="settings__grid">
+              <div class="setting">
+                <label class="setting__label" for="setTarget">Moisture target</label>
+                <span class="setting__box"><button class="setting__step" type="button" data-step="-0.5" aria-label="Lower moisture target">&minus;</button><span class="setting__value"><input id="setTarget" type="number" min="0" max="100" step="0.1" inputmode="decimal"><span class="setting__unit">%</span></span><button class="setting__step" type="button" data-step="0.5" aria-label="Raise moisture target">+</button></span>
+              </div>
+              <div class="setting">
+                <label class="setting__label" for="setTolerance">Tolerance band</label>
+                <span class="setting__box"><button class="setting__step" type="button" data-step="-0.5" aria-label="Lower tolerance band">&minus;</button><span class="setting__value"><input id="setTolerance" type="number" min="0" max="100" step="0.1" inputmode="decimal"><span class="setting__unit">%</span></span><button class="setting__step" type="button" data-step="0.5" aria-label="Raise tolerance band">+</button></span>
+              </div>
+              <div class="setting settings__wide">
+                <span class="setting__label" id="automaticLabel">Automatic irrigation</span>
+                <span class="setting__box setting__choices" role="radiogroup" aria-labelledby="automaticLabel"><label class="setting__choice" data-choice="off"><input id="setAutomaticOff" type="radio" name="automatic">Disabled</label><label class="setting__choice" data-choice="on"><input id="setAutomaticOn" type="radio" name="automatic">Enabled</label></span>
+              </div>
+              <div class="setting">
+                <label class="setting__label" for="setRunLength">Run length</label>
+                <span class="setting__box"><button class="setting__step" type="button" data-step="-1" aria-label="Lower run length">&minus;</button><span class="setting__value"><input id="setRunLength" type="number" min="1" max="300" step="1" inputmode="numeric"><span class="setting__unit">s</span></span><button class="setting__step" type="button" data-step="1" aria-label="Raise run length">+</button></span>
+              </div>
+              <div class="setting">
+                <label class="setting__label" for="setWaitTime">Wait between runs</label>
+                <span class="setting__box"><button class="setting__step" type="button" data-step="-10" aria-label="Lower wait between runs">&minus;</button><span class="setting__value"><input id="setWaitTime" type="number" min="0" max="86400" step="1" inputmode="numeric"><span class="setting__unit">s</span></span><button class="setting__step" type="button" data-step="10" aria-label="Raise wait between runs">+</button></span>
+              </div>
             </div>
-            <div class="setting">
-              <label class="setting__label" for="setTolerance">Tolerance band</label>
-              <span class="setting__box"><button class="setting__step" type="button" data-step="-0.5" aria-label="Lower tolerance band">&minus;</button><span class="setting__value"><input id="setTolerance" type="number" min="0" max="100" step="0.1" inputmode="decimal"><span class="setting__unit">%</span></span><button class="setting__step" type="button" data-step="0.5" aria-label="Raise tolerance band">+</button></span>
-            </div>
-            <div class="setting settings__wide">
-              <span class="setting__label" id="automaticLabel">Automatic irrigation</span>
-              <span class="setting__box setting__choices" role="radiogroup" aria-labelledby="automaticLabel"><label class="setting__choice" data-choice="off"><input id="setAutomaticOff" type="radio" name="automatic">Disabled</label><label class="setting__choice" data-choice="on"><input id="setAutomatic" type="radio" name="automatic">Enabled</label></span>
-            </div>
-            <div class="setting">
-              <label class="setting__label" for="setRunLength">Run length</label>
-              <span class="setting__box"><button class="setting__step" type="button" data-step="-1" aria-label="Lower run length">&minus;</button><span class="setting__value"><input id="setRunLength" type="number" min="1" max="300" step="1" inputmode="numeric"><span class="setting__unit">s</span></span><button class="setting__step" type="button" data-step="1" aria-label="Raise run length">+</button></span>
-            </div>
-            <div class="setting">
-              <label class="setting__label" for="setWaitTime">Wait between runs</label>
-              <span class="setting__box"><button class="setting__step" type="button" data-step="-10" aria-label="Lower wait between runs">&minus;</button><span class="setting__value"><input id="setWaitTime" type="number" min="0" max="86400" step="1" inputmode="numeric"><span class="setting__unit">s</span></span><button class="setting__step" type="button" data-step="10" aria-label="Raise wait between runs">+</button></span>
-            </div>
-          </div>
-          <p class="settings__alert" id="toleranceAlert" role="alert" hidden>The moisture target &plusmn; tolerance band must stay within 0%&ndash;100%</p>
-        </form>
+            <p class="settings__alert" id="toleranceAlert" role="alert" hidden>The moisture target &plusmn; tolerance band must stay within 0%&ndash;100%</p>
+          </form>
         </section>
         <section class="block settings-block" aria-labelledby="quietTitle"><h3 class="block__title" id="quietTitle">Quiet window</h3>
-        <form class="settings__form" id="quietForm" novalidate>
-          <div class="settings__grid">
-            <div class="setting settings__wide">
-              <span class="visually-hidden" id="quietLabel">Quiet window</span>
-              <span class="setting__box setting__choices" role="radiogroup" aria-labelledby="quietLabel"><label class="setting__choice" data-choice="off"><input id="setQuietOff" type="radio" name="quiet">Disabled</label><label class="setting__choice" data-choice="on"><input id="setQuiet" type="radio" name="quiet">Enabled</label></span>
+          <form class="settings__form" id="quietForm" novalidate>
+            <div class="settings__grid">
+              <div class="setting settings__wide">
+                <span class="visually-hidden" id="quietLabel">Quiet window</span>
+                <span class="setting__box setting__choices" role="radiogroup" aria-labelledby="quietLabel"><label class="setting__choice" data-choice="off"><input id="setQuietOff" type="radio" name="quiet">Disabled</label><label class="setting__choice" data-choice="on"><input id="setQuietOn" type="radio" name="quiet">Enabled</label></span>
+              </div>
+              <div class="setting">
+                <label class="setting__label" for="setQuietStart">From</label>
+                <span class="setting__box"><input id="setQuietStart" type="time" step="60"></span>
+              </div>
+              <div class="setting">
+                <label class="setting__label" for="setQuietEnd">Until</label>
+                <span class="setting__box"><input id="setQuietEnd" type="time" step="60"></span>
+              </div>
             </div>
-            <div class="setting">
-              <label class="setting__label" for="setQuietStart">From</label>
-              <span class="setting__box"><input id="setQuietStart" type="time" step="60"></span>
-            </div>
-            <div class="setting">
-              <label class="setting__label" for="setQuietEnd">Until</label>
-              <span class="setting__box"><input id="setQuietEnd" type="time" step="60"></span>
-            </div>
-          </div>
-          <p class="settings__alert" id="quietAlert" role="alert" hidden>The quiet window cannot start and end at the same time</p>
-        </form>
+            <p class="settings__alert" id="quietAlert" role="alert" hidden>The quiet window cannot start and end at the same time</p>
+          </form>
         </section>
         <section class="block settings-block" aria-labelledby="calibrationTitle"><h3 class="block__title" id="calibrationTitle">Sensor calibration</h3>
-        <form class="settings__form" id="calibrationForm" novalidate>
-          <div class="settings__grid">
-            <div class="setting">
-              <label class="setting__label" for="setAdcMin">Wet point (100%)</label>
-              <span class="setting__box"><button class="setting__step" type="button" data-step="-1" aria-label="Lower wet point">&minus;</button><input id="setAdcMin" type="number" min="0" max="4095" step="1" inputmode="numeric"><button class="setting__step" type="button" data-step="1" aria-label="Raise wet point">+</button></span>
+          <form class="settings__form" id="calibrationForm" novalidate>
+            <div class="settings__grid">
+              <div class="setting">
+                <label class="setting__label" for="setAdcMin">Wet point (100%)</label>
+                <span class="setting__box"><button class="setting__step" type="button" data-step="-1" aria-label="Lower wet point">&minus;</button><input id="setAdcMin" type="number" min="0" max="4095" step="1" inputmode="numeric"><button class="setting__step" type="button" data-step="1" aria-label="Raise wet point">+</button></span>
+              </div>
+              <div class="setting">
+                <label class="setting__label" for="setAdcMax">Dry point (0%)</label>
+                <span class="setting__box"><button class="setting__step" type="button" data-step="-1" aria-label="Lower dry point">&minus;</button><input id="setAdcMax" type="number" min="0" max="4095" step="1" inputmode="numeric"><button class="setting__step" type="button" data-step="1" aria-label="Raise dry point">+</button></span>
+              </div>
             </div>
-            <div class="setting">
-              <label class="setting__label" for="setAdcMax">Dry point (0%)</label>
-              <span class="setting__box"><button class="setting__step" type="button" data-step="-1" aria-label="Lower dry point">&minus;</button><input id="setAdcMax" type="number" min="0" max="4095" step="1" inputmode="numeric"><button class="setting__step" type="button" data-step="1" aria-label="Raise dry point">+</button></span>
-            </div>
-          </div>
-          <p class="settings__alert" id="calibrationAlert" role="alert" hidden>The wet and dry points cannot be equal or swapped</p>
-        </form>
+            <p class="settings__alert" id="calibrationAlert" role="alert" hidden>The wet and dry points cannot be equal or swapped</p>
+          </form>
         </section>
         <section class="block settings-block" aria-labelledby="timeTitle"><h3 class="block__title" id="timeTitle">Device time</h3>
-        <form class="settings__form" id="timeForm" novalidate>
-          <p class="settings__clock"><span class="settings__now" id="timeNow">not set</span><span class="settings__zone" id="timeZone"></span></p>
-          <div class="settings__grid">
-            <div class="setting">
-              <label class="setting__label" for="timeDate">Date</label>
-              <span class="setting__box"><input id="timeDate" type="date" min="1970-01-01" max="9999-12-31"></span>
+          <form class="settings__form" id="timeForm" novalidate>
+            <p class="settings__clock"><span class="settings__now" id="timeNow">not set</span><span class="settings__zone" id="timeZone"></span></p>
+            <div class="settings__grid">
+              <div class="setting">
+                <label class="setting__label" for="timeDate">Date</label>
+                <span class="setting__box"><input id="timeDate" type="date" min="1970-01-01" max="9999-12-31"></span>
+              </div>
+              <div class="setting">
+                <label class="setting__label" for="timeTime">Time</label>
+                <span class="setting__box"><input id="timeTime" type="time" step="1"></span>
+              </div>
             </div>
-            <div class="setting">
-              <label class="setting__label" for="timeTime">Time</label>
-              <span class="setting__box"><input id="timeTime" type="time" step="1"></span>
+            <div class="settings__foot">
+              <button class="settings__link" id="timeFromBrowser" type="button">Use browser time</button>
+              <p class="settings__note" id="timeStatus" role="status"></p>
+              <button class="settings__save" id="timeSave" type="submit" disabled>Set</button>
             </div>
-          </div>
-          <div class="settings__foot">
-            <button class="settings__link" id="timeFromBrowser" type="button">Use browser time</button>
-            <p class="settings__note" id="timeStatus" role="status"></p>
-            <button class="settings__save" id="timeSave" type="submit" disabled>Set</button>
-          </div>
-        </form>
+          </form>
         </section>
+      </div>
+    </div>
+    <div class="savebar" id="saveBar">
+      <div class="savebar__clip">
+        <div class="savebar__row">
+          <p class="settings__note" id="saveNote" role="status"></p>
+          <p class="savebar__text" id="saveText"></p>
+          <button class="savebar__discard" id="discard" type="button">Discard</button>
+          <button class="settings__save" id="saveAll" type="button" disabled>Save</button>
         </div>
       </div>
-      <div class="savebar" id="saveBar">
-        <div class="savebar__clip">
-          <div class="savebar__row">
-            <p class="settings__note" id="saveNote" role="status"></p>
-            <p class="savebar__text" id="saveText"></p>
-            <button class="savebar__discard" id="discard" type="button">Discard</button>
-            <button class="settings__save" id="saveAll" type="button" disabled>Save</button>
-          </div>
-        </div>
-      </div>
-    </section>
+    </div>
+  </section>
 </div>
 <script>
 (function () {
@@ -557,6 +554,7 @@
   const SEVERITIES = { E: "error", W: "warning" };
   const SEVERITY_ORDER = ["error", "warning", "unknown"];
   const STATUS_MS = 4000;
+  const QUICK_CONFIRM_MS = 3000;
   const THEMES = ["system", "light", "dark"];
   const RESET_REASONS = {
     powerOn: "power on", external: "reset pin", software: "restart", panic: "crash",
@@ -565,6 +563,14 @@
     efuse: "eFuse error", powerGlitch: "power glitch", cpuLockup: "CPU lockup", unknown: "unknown"
   };
   const WIFI_MODES = { sta: "station", ap: "access point", apsta: "station and access point" };
+  // Why the device refused a command, as the end of a sentence
+  const COMMAND_ERRORS = {
+    400: "the device could not read the request",
+    408: "the connection stalled on the way. Try again",
+    413: "the device could not read the request",
+    415: "the device could not read the request",
+    503: "the device is busy. Try again in a moment"
+  };
   const TIME_SOURCES = { none: "not set", manual: "manual" };
   const ICONS = {
     error: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.5h.01"/></svg>',
@@ -575,13 +581,13 @@
 
   const $ = (id) => document.getElementById(id);
   const store = {
-    get(key) { try { return localStorage.getItem(key); } catch (error) { return null; } },
-    set(key, value) { try { localStorage.setItem(key, value); } catch (error) { /* blocked */ } }
+    get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch { /* blocked */ } }
   };
 
   let live = null;
   let pollTimer = null;
-  const history = [];
+  const samples = [];
 
   // ---- helpers ----
 
@@ -631,6 +637,7 @@
   function percentParts(value, decimals) {
     return isNumber(value) ? [value.toFixed(decimals), small("%")] : ["--"];
   }
+  // The device's local time is a zone-shifted epoch, so the UTC fields are the wall clock
   function localDateTime(seconds) {
     if (!isNumber(seconds)) {
       return null;
@@ -771,7 +778,7 @@
       return "--";
     }
     if (!quiet.enabled) {
-      return "off";
+      return "disabled";
     }
     const time = asObject(frame.device.time);
     if (typeof time.source !== "string" || time.source === "none") {
@@ -817,7 +824,7 @@
     const pump = live.pump;
     const button = $("pumpRequest");
     button.dataset.request = pump.on ? "stop" : "run";
-    button.disabled = pumpSending || pump.faulted;
+    button.setAttribute("aria-disabled", String(pumpSending || pump.faulted));
     setText($("pumpRequestText"), pumpNote || (pump.on ? "Stop" : "Water now"));
     button.title = pump.on ? "Stop watering"
       : isNumber(live.irrigation.runLength) ? "Water for " + duration(live.irrigation.runLength) : "Water now";
@@ -830,7 +837,7 @@
   }
   // The device ignores a run while on and a stop while off
   $("pumpRequest").addEventListener("click", () => {
-    if (!live || $("pumpRequest").disabled) {
+    if (!live || $("pumpRequest").getAttribute("aria-disabled") === "true") {
       return;
     }
     pumpSending = true;
@@ -932,7 +939,7 @@
     ctx.clearRect(0, 0, width, height);
 
     const edges = toleranceEdges(live.irrigation);
-    const readings = history.filter((point) => point.smoothed !== null).map((point) => point.smoothed);
+    const readings = samples.filter((point) => point.smoothed !== null).map((point) => point.smoothed);
     if (edges !== null) {
       readings.push(edges.low, edges.high);
     }
@@ -961,13 +968,13 @@
     const slotWidth = plotWidth / HISTORY_POINTS;
     const yAt = (percent) => plotTop + (1 - (percent - bottom) / (top - bottom)) * (plotBottom - plotTop);
     const xAt = (slot) => (slot / (HISTORY_POINTS - 1)) * plotWidth;
-    const firstSlot = HISTORY_POINTS - history.length;
+    const firstSlot = HISTORY_POINTS - samples.length;
 
     // Pump runs as columns behind everything
     ctx.fillStyle = color("--chart-run");
     let runStart = -1;
-    history.forEach((point, index) => {
-      const last = index === history.length - 1;
+    samples.forEach((point, index) => {
+      const last = index === samples.length - 1;
       if (point.on && runStart === -1) {
         runStart = index;
       }
@@ -1022,7 +1029,7 @@
     // Stretches without a gap, each filled and traced
     const stretches = [];
     let building = [];
-    history.forEach((point, index) => {
+    samples.forEach((point, index) => {
       if (point.smoothed === null) {
         if (building.length > 0) {
           stretches.push(building);
@@ -1053,7 +1060,7 @@
       stretch.forEach((p, index) => (index === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
       ctx.stroke();
     });
-    const newest = history[history.length - 1];
+    const newest = samples[samples.length - 1];
     if (newest && newest.smoothed !== null) {
       ctx.fillStyle = color("--chart-trace");
       ctx.beginPath();
@@ -1063,7 +1070,7 @@
   }
 
   function renderHistory() {
-    const readings = history.filter((point) => point.smoothed !== null).map((point) => point.smoothed);
+    const readings = samples.filter((point) => point.smoothed !== null).map((point) => point.smoothed);
     setText($("statLow"), readings.length === 0 ? "--" : Math.min(...readings).toFixed(2));
     setText($("statHigh"), readings.length === 0 ? "--" : Math.max(...readings).toFixed(2));
     drawChart();
@@ -1140,7 +1147,7 @@
     },
     device(frame) {
       const device = frame.device;
-      const chip = asObject(device.chip);
+      const chipInfo = asObject(device.chip);
       const firmware = asObject(device.firmware);
       const time = asObject(device.time);
       const local = localDateTime(time.local);
@@ -1154,8 +1161,8 @@
         row("Time zone", [textOrDash(time.zone)]),
         row("Last reset", [RESET_REASONS[device.resetReason] || device.resetReason || "--"]),
         row("Core dump", [typeof device.coreDump === "boolean" ? (device.coreDump ? "stored" : "none") : "--"]),
-        row("Chip", [chip.model ? chip.model + (chip.revision ? " · " + chip.revision : "") : "--"]),
-        row("Chip temperature", isNumber(chip.temperature) ? [chip.temperature.toFixed(1), small("°C")] : ["--"])
+        row("Chip", [chipInfo.model ? chipInfo.model + (chipInfo.revision ? " · " + chipInfo.revision : "") : "--"]),
+        row("Chip temperature", isNumber(chipInfo.temperature) ? [chipInfo.temperature.toFixed(1), small("°C")] : ["--"])
       ]);
     },
     network(frame) {
@@ -1192,7 +1199,7 @@
       const kb = (bytes) => (isNumber(bytes) ? [(bytes / 1024).toFixed(1), small("KB")] : ["--"]);
       const block = (name, usage) => {
         const free = usage.total > 0 && isNumber(usage.free) ? usage.free / usage.total * 100 : 0;
-        const fill = make("i", "memory__fill");
+        const fill = make("span", "memory__fill");
         fill.style.width = free + "%";
         const bar = make("div", "memory__bar", fill);
         bar.setAttribute("role", "meter");
@@ -1228,14 +1235,6 @@
     window.location.assign("/login");
   }
 
-  // Why the device refused a command, as the end of a sentence
-  const COMMAND_ERRORS = {
-    400: "the device could not read the request",
-    408: "the connection stalled on the way. Try again",
-    413: "the device could not read the request",
-    415: "the device could not read the request",
-    503: "the device is busy. Try again in a moment"
-  };
   const refusal = (status) => COMMAND_ERRORS[status] || "the device answered " + status;
 
   let theme = store.get("theme") || "system";
@@ -1285,8 +1284,8 @@
           next.moistureTarget = target;
           next.moistureDeadband = band;
         }
-        if (isTouched("automatic") && $("setAutomatic").checked !== irrigation.automatic) {
-          next.automatic = $("setAutomatic").checked;
+        if (isTouched("automatic") && $("setAutomaticOn").checked !== irrigation.automatic) {
+          next.automatic = $("setAutomaticOn").checked;
         }
         if (isTouched("setRunLength") && numberOf("setRunLength") !== irrigation.runLength) {
           next.runLength = numberOf("setRunLength");
@@ -1307,8 +1306,8 @@
       command() {
         const quiet = asObject(live.irrigation.quietWindow);
         const next = {};
-        if (isTouched("quiet") && $("setQuiet").checked !== quiet.enabled) {
-          next.enabled = $("setQuiet").checked;
+        if (isTouched("quiet") && $("setQuietOn").checked !== quiet.enabled) {
+          next.enabled = $("setQuietOn").checked;
         }
         if (isTouched("setQuietStart", "setQuietEnd") && ($("setQuietStart").value !== quiet.start || $("setQuietEnd").value !== quiet.end)) {
           next.start = $("setQuietStart").value;
@@ -1398,11 +1397,11 @@
       fill("setWaitTime", irrigation.waitTime, 0);
     }
     if (!isTouched("automatic")) {
-      $("setAutomatic").checked = irrigation.automatic === true;
+      $("setAutomaticOn").checked = irrigation.automatic === true;
       $("setAutomaticOff").checked = irrigation.automatic === false;
     }
     if (!isTouched("quiet")) {
-      $("setQuiet").checked = quiet.enabled === true;
+      $("setQuietOn").checked = quiet.enabled === true;
       $("setQuietOff").checked = quiet.enabled === false;
     }
     if (!isTouched("setQuietStart", "setQuietEnd")) {
@@ -1433,7 +1432,7 @@
   const STORED = ["irrigation", "quiet", "calibration"];
   const STORED_FIELDS = ["setTarget", "setTolerance", "automatic", "setRunLength", "setWaitTime", "quiet", "setQuietStart", "setQuietEnd", "setAdcMin", "setAdcMax"];
   let storedSaving = false;
-  let storedNote = false;
+  let noteShown = false;
   // After an accepted save the sent values stay put, and Save stays off, until telemetry shows them
   let storedAccepted = false;
 
@@ -1444,10 +1443,10 @@
     return [
       isTouched("setTarget") && numberOf("setTarget") !== irrigation.moistureTarget,
       isTouched("setTolerance") && numberOf("setTolerance") !== irrigation.moistureDeadband,
-      isTouched("automatic") && $("setAutomatic").checked !== irrigation.automatic,
+      isTouched("automatic") && $("setAutomaticOn").checked !== irrigation.automatic,
       isTouched("setRunLength") && numberOf("setRunLength") !== irrigation.runLength,
       isTouched("setWaitTime") && numberOf("setWaitTime") !== irrigation.waitTime,
-      isTouched("quiet") && $("setQuiet").checked !== quiet.enabled,
+      isTouched("quiet") && $("setQuietOn").checked !== quiet.enabled,
       isTouched("setQuietStart") && $("setQuietStart").value !== quiet.start,
       isTouched("setQuietEnd") && $("setQuietEnd").value !== quiet.end,
       isTouched("setAdcMin") && numberOf("setAdcMin") !== calibration.adcMin,
@@ -1463,10 +1462,10 @@
     const shown = {
       setTarget: numberOf("setTarget") === irrigation.moistureTarget,
       setTolerance: numberOf("setTolerance") === irrigation.moistureDeadband,
-      automatic: $("setAutomatic").checked === irrigation.automatic,
+      automatic: $("setAutomaticOn").checked === irrigation.automatic,
       setRunLength: numberOf("setRunLength") === irrigation.runLength,
       setWaitTime: numberOf("setWaitTime") === irrigation.waitTime,
-      quiet: $("setQuiet").checked === quiet.enabled,
+      quiet: $("setQuietOn").checked === quiet.enabled,
       setQuietStart: $("setQuietStart").value === quiet.start,
       setQuietEnd: $("setQuietEnd").value === quiet.end,
       setAdcMin: numberOf("setAdcMin") === calibration.adcMin,
@@ -1500,7 +1499,7 @@
     setText($("saveText"), blocked ? "Correct the marked setting to save" : count === 1 ? "1 unsaved change" : count + " unsaved changes");
     $("saveAll").disabled = storedSaving || storedAccepted || blocked || storedCommand() === null;
     $("discard").disabled = storedSaving;
-    $("saveBar").toggleAttribute("data-shown", count > 0 || storedNote);
+    $("saveBar").toggleAttribute("data-shown", count > 0 || noteShown);
     $("timeSave").disabled = saving.time === true || SECTIONS.time.blocked() || !isTouched("timeDate", "timeTime");
   }
 
@@ -1517,7 +1516,7 @@
       return;
     }
     storedSaving = true;
-    storedNote = true;
+    noteShown = true;
     clearTimeout(noteTimers.stored);
     note($("saveNote"), "busy", "Saving…");
     refreshSettings();
@@ -1538,7 +1537,7 @@
       .finally(() => {
         storedSaving = false;
         refreshSettings();
-        noteTimers.stored = setTimeout(() => { note($("saveNote"), "", ""); storedNote = false; refreshSettings(); }, STATUS_MS);
+        noteTimers.stored = setTimeout(() => { note($("saveNote"), "", ""); noteShown = false; refreshSettings(); }, STATUS_MS);
       });
   }
 
@@ -1607,6 +1606,7 @@
     touched.add("timeTime");
     refreshSettings();
   });
+
   // ---- polling ----
 
   function render(frame, connection) {
@@ -1649,10 +1649,9 @@
         const sensor = frame.sensor;
         // A faulted burst breaks the trace rather than plot stale figures
         if (sensor.ready && isNumber(frame.device.uptime)) {
-          history.push({ smoothed: sensor.faulted || !isNumber(sensor.smoothed) ? null : sensor.smoothed,
-                         on: frame.pump.on, uptime: frame.device.uptime });
-          if (history.length > HISTORY_POINTS) {
-            history.shift();
+          samples.push({ smoothed: sensor.faulted || !isNumber(sensor.smoothed) ? null : sensor.smoothed, on: frame.pump.on });
+          if (samples.length > HISTORY_POINTS) {
+            samples.shift();
           }
         }
         live = frame;
@@ -1673,7 +1672,6 @@
 
   // The device only queues a command, then checks and applies it; telemetry shows it within a poll
   // or two, and a refusal never shows
-  const QUICK_CONFIRM_MS = 3000;
   let quickSending = false;
   let quickNote = null;
   let quickNoteTimer = null;
@@ -1681,7 +1679,7 @@
   // after the device took the command; then telemetry decides. A request that fails puts it back at once.
   const quickHeld = {};
 
-  function deviceOn(kind, frame) {
+  function deviceOn(frame, kind) {
     return kind === "automatic" ? frame.irrigation.automatic === true : asObject(frame.irrigation.quietWindow).enabled === true;
   }
 
@@ -1692,19 +1690,19 @@
     document.querySelectorAll("[data-quick]").forEach((button) => {
       const kind = button.dataset.quick;
       const held = quickHeld[kind];
-      if (held && (held.on === deviceOn(kind, frame) || performance.now() > held.until)) {
+      if (held && (held.on === deviceOn(frame, kind) || performance.now() > held.until)) {
         delete quickHeld[kind];
       }
-      const on = quickHeld[kind] ? quickHeld[kind].on : deviceOn(kind, frame);
+      const on = quickHeld[kind] ? quickHeld[kind].on : deviceOn(frame, kind);
       button.setAttribute("aria-pressed", String(on));
-      button.disabled = quickSending;
+      button.setAttribute("aria-disabled", String(quickSending));
       const name = button.querySelector(".toggle__name");
       setText(name, quickNote && quickNote.kind === kind ? quickNote.text : name.dataset.label);
     });
   }
 
   document.querySelectorAll("[data-quick]").forEach((button) => button.addEventListener("click", () => {
-    if (!live || button.disabled) {
+    if (!live || button.getAttribute("aria-disabled") === "true") {
       return;
     }
     const kind = button.dataset.quick;
@@ -1746,15 +1744,15 @@
     const edges = toleranceEdges(frame.irrigation);
     const faults = Array.isArray(frame.faults) ? frame.faults : [];
     const active = faults.filter((fault) => fault.active).sort(bySeverity);
-    const SUMMARIES = {
+    const summaries = {
       state: () => [verdict(sensor, frame.irrigation).label],
-      target: () => (edges === null ? ["--"] : ["Target ", make("b", "", edges.target.toFixed(1)), small("%"), " · Tolerance band ", make("b", "", "±" + frame.irrigation.moistureDeadband.toFixed(1)), small("%")]),
+      target: () => (edges === null ? ["--"] : ["Target ", make("b", "", edges.target.toFixed(1)), small("%"), make("span", "glance__sep", "·"), "Tolerance band ", make("b", "", "±" + frame.irrigation.moistureDeadband.toFixed(1)), small("%")]),
       faultCount: () => [String(active.length)],
       device: () => [typeof frame.device.name === "string" ? frame.device.name : ""],
       quietHours: () => [quietHours(frame)]
     };
     document.querySelectorAll("[data-sum]").forEach((node) => {
-      show(node, ...SUMMARIES[node.dataset.sum]());
+      show(node, ...summaries[node.dataset.sum]());
       if (node.dataset.sum === "faultCount") {
         node.hidden = active.length === 0;
         node.dataset.tone = active.length === 0 ? "none" : severityOf(active[0].code);
@@ -1852,10 +1850,11 @@
   detailTabs.forEach((tab, index) => {
     tab.addEventListener("click", () => pickTab(tab.dataset.tab));
     tab.addEventListener("keydown", (event) => {
-      const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-      if (step !== 0) {
+      const last = detailTabs.length - 1;
+      const target = { ArrowRight: (index + 1) % detailTabs.length, ArrowLeft: (index + last) % detailTabs.length, Home: 0, End: last }[event.key];
+      if (target !== undefined) {
         event.preventDefault();
-        const next = detailTabs[(index + step + detailTabs.length) % detailTabs.length];
+        const next = detailTabs[target];
         pickTab(next.dataset.tab);
         next.focus();
       }
