@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 # Written into the image's app descriptor and reported in telemetry
-set(PROJECT_VER "0.1.0")
+set(PROJECT_VER "0.2.0")
 
 # Each build directory holds its own sdkconfig, letting chips and profiles build side by side.
 set(SDKCONFIG "${CMAKE_BINARY_DIR}/sdkconfig")
