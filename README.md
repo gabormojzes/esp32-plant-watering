@@ -6,8 +6,8 @@ water pump to maintain the desired moisture level.
 Built for one moisture sensor and one pump. With the tubing split, the pump can water several
 plants, but all of them are watered on the reading from the one pot the sensor sits in.
 
-<a href="docs/login-mobile-light.png"><img src="docs/login-mobile-light.png" alt="Login, mobile, light theme" title="Login, mobile, light theme" width="200"></a>
-<a href="docs/dashboard-mobile-light.png"><img src="docs/dashboard-mobile-light.png" alt="Dashboard, mobile, light theme" title="Dashboard, mobile, light theme" width="200"></a>
+<a href="docs/login-mobile-light.png"><img src="docs/login-mobile-light.png" alt="Login, mobile, light theme" title="Login, mobile, light theme" width="300"></a>
+<a href="docs/dashboard-mobile-light.png"><img src="docs/dashboard-mobile-light.png" alt="Dashboard, mobile, light theme" title="Dashboard, mobile, light theme" width="300"></a>
 
 ## Quick start
 
