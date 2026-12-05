@@ -236,7 +236,8 @@
   .memory { display: grid; gap: 18px; }
   .memory__head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 13px; }
   .memory__name { font-weight: 600; }
-  .memory__free { color: var(--ink-2); }
+  .memory__free { font-weight: 500; }
+  .memory__of { color: var(--ink-2); font-weight: 400; }
   .memory__bar { height: 6px; margin-bottom: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
   .memory__fill { display: block; height: 100%; border-radius: 3px; background: var(--accent-ink); transition: background-color 0.6s; }
   .frame { max-height: 320px; overflow: auto; color: var(--ink-2); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.6; }
@@ -1210,7 +1211,7 @@
         bar.setAttribute("aria-valuenow", free.toFixed(0));
         return make("div", "memory__heap",
           make("div", "memory__head", make("span", "memory__name", name),
-            make("span", "memory__free", ...kb(usage.free), " free of ", ...kb(usage.total))),
+            make("span", "memory__free", ...kb(usage.free), make("span", "memory__of", " free of "), ...kb(usage.total))),
           bar,
           rows([row("Lowest free", kb(usage.minFree)), row("Largest free block", kb(usage.largestFreeBlock)),
                 row("Free blocks", [numberOrDash(usage.freeBlocks)])]));
