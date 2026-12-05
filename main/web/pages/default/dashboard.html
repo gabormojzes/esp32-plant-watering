@@ -1137,13 +1137,13 @@
       const pump = frame.pump;
       const irrigation = frame.irrigation;
       return rows([
-        row("Running for", pump.on ? timeParts(pump.currentRunTime) : ["--"]),
-        row("Idle for", pump.on ? ["--"] : timeParts(pump.idleTime)),
+        row("Running for", pump.on ? timeParts(pump.currentRunTime, true) : ["--"]),
+        row("Idle for", pump.on ? ["--"] : timeParts(pump.idleTime, true)),
         row("Runs", [numberOrDash(pump.runCount)]),
-        row("Total run time", timeParts(pump.totalRunTime)),
-        row("Run length", timeParts(irrigation.runLength)),
-        row("Wait between runs", timeParts(irrigation.waitTime)),
-        row("Remaining wait", timeParts(irrigation.remainingWaitTime))
+        row("Total run time", timeParts(pump.totalRunTime, true)),
+        row("Run length", timeParts(irrigation.runLength, true)),
+        row("Wait between runs", timeParts(irrigation.waitTime, true)),
+        row("Remaining wait", timeParts(irrigation.remainingWaitTime, true))
       ]);
     },
     device(frame) {
@@ -1156,7 +1156,7 @@
         row("Name", [textOrDash(device.name)]),
         row("Firmware", [textOrDash(firmware.version)]),
         row("Build", [textOrDash(firmware.build)]),
-        row("Uptime", timeParts(device.uptime)),
+        row("Uptime", timeParts(device.uptime, true)),
         row("Time", [local ? local.day + " " + local.clock : "--"]),
         row("Time source", [TIME_SOURCES[time.source] || "--"]),
         row("Time zone", [textOrDash(time.zone)]),
