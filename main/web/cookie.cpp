@@ -1,5 +1,7 @@
 #include "web/cookie.hpp"
 
+#include <cstddef>
+
 #include "shared/string_utils.hpp"
 
 namespace {

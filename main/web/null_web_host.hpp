@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "web/web_host.hpp"
 
 class NullWebHost : public WebHost {

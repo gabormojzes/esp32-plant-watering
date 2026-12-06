@@ -1,5 +1,7 @@
 #include <doctest.h>
 
+#include <string_view>
+
 #include "shared/json_utils.hpp"
 
 TEST_CASE("is_safe_string accepts text a JSON string carries as it stands") {

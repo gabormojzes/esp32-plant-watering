@@ -3,6 +3,7 @@
 #include <esp_log.h>
 #include <freertos/task.h>
 
+#include <cstddef>
 #include <cstdint>
 
 #include "fault/fault_definitions.hpp"

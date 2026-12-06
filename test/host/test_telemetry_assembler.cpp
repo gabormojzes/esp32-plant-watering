@@ -1,6 +1,8 @@
 #include <doctest.h>
 
 #include <array>
+#include <cstdint>
+#include <optional>
 #include <string_view>
 
 #include "fault/fault.hpp"

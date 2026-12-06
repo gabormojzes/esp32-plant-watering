@@ -2,6 +2,7 @@
 #include <esp_adc/adc_oneshot.h>
 
 #include <array>
+#include <cstdint>
 
 #include "fault/fault_manager.hpp"
 #include "fault/fault_sink.hpp"
