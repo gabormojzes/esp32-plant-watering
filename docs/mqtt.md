@@ -48,4 +48,4 @@ inline constexpr char MQTT_CA_CERT[]{R"(-----BEGIN CERTIFICATE-----
 `main/config.hpp` is gitignored, which keeps the key out of the repository. The firmware image
 carries it unencrypted, readable by anyone with access to the device's flash.
 
-Certificate expiry goes unchecked, since the device keeps no clock.
+Certificate expiry goes unchecked.

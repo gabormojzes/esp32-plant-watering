@@ -42,3 +42,35 @@ TEST_CASE("format_ipv4 fills the buffer at the widest address") {
     CHECK(std::string_view{text.data()} == "255.255.255.255");
     CHECK(text.back() == '\0');
 }
+
+TEST_CASE("is_ipv4_text takes four octets of 0 to 255") {
+    CHECK(net_utils::is_ipv4_text("192.168.1.1"));
+    CHECK(net_utils::is_ipv4_text("0.0.0.0"));
+    CHECK(net_utils::is_ipv4_text("255.255.255.255"));
+    CHECK(net_utils::is_ipv4_text("10.0.100.9"));
+}
+
+TEST_CASE("is_ipv4_text refuses an octet above 255 or of more than three digits") {
+    CHECK_FALSE(net_utils::is_ipv4_text("256.0.0.1"));
+    CHECK_FALSE(net_utils::is_ipv4_text("1.2.3.999"));
+    CHECK_FALSE(net_utils::is_ipv4_text("1.2.3.1000"));
+}
+
+TEST_CASE("is_ipv4_text refuses a leading zero") {
+    CHECK_FALSE(net_utils::is_ipv4_text("192.168.01.1"));
+    CHECK_FALSE(net_utils::is_ipv4_text("010.0.0.1"));
+    CHECK_FALSE(net_utils::is_ipv4_text("1.2.3.00"));
+}
+
+TEST_CASE("is_ipv4_text refuses any other shape") {
+    CHECK_FALSE(net_utils::is_ipv4_text(""));
+    CHECK_FALSE(net_utils::is_ipv4_text("1.2.3"));
+    CHECK_FALSE(net_utils::is_ipv4_text("1.2.3.4.5"));
+    CHECK_FALSE(net_utils::is_ipv4_text("1.2.3.4."));
+    CHECK_FALSE(net_utils::is_ipv4_text(".1.2.3.4"));
+    CHECK_FALSE(net_utils::is_ipv4_text("1..2.3"));
+    CHECK_FALSE(net_utils::is_ipv4_text("1.2.3.-4"));
+    CHECK_FALSE(net_utils::is_ipv4_text("1.2.3.4 "));
+    CHECK_FALSE(net_utils::is_ipv4_text("a.b.c.d"));
+    CHECK_FALSE(net_utils::is_ipv4_text("0x7f.0.0.1"));
+}

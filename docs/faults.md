@@ -55,6 +55,7 @@ two-digit id.
 | `WTLM03` | Warning | Telemetry | HTTP telemetry mailbox unavailable |
 | `WWEB01` | Warning | Web server | Web server start failed |
 | `WWEB02` | Warning | Web server | Web route registration failed |
+| `WTIM01` | Warning | Time | SNTP client start failed |
 
 ## In telemetry
 

@@ -70,7 +70,7 @@ Each chip builds from `config.example.hpp`, with the pump on GPIO4, which every 
 | Build | Config | Passes when |
 |---|---|---|
 | `full` | Every feature on, but WiFi off on the ESP32-H2 and ESP32-P4, which have no radio | It builds with every feature's code in it |
-| `min` | WiFi, messaging, the dashboard and the LED off | It builds with only what the bare minimum needs |
+| `min` | WiFi, messaging, the dashboard, the LED and SNTP off | It builds with only what the bare minimum needs |
 | `wifi-forced` | ESP32-H2 and ESP32-P4 only: WiFi on | The build stops on "this chip has no WiFi radio" |
 
 A warning in `main/` fails the build. Each build runs in a fresh container on a copy of the tree, as

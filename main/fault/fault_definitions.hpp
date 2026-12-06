@@ -149,6 +149,13 @@ inline constexpr Fault WEB_ROUTE_REGISTER_FAILED{
     .message = "Web route registration failed",
 };
 
+// Time - TIM
+inline constexpr Fault SNTP_CLIENT_START_FAILED{
+    .code = "WTIM01",
+    .severity = Severity::Warning,
+    .message = "SNTP client start failed",
+};
+
 // Every fault the firmware can raise. Tables of faults are sized from this
 // list, and the checks below run over it. A fault missing here goes unchecked,
 // and no table sets aside a slot for it.
@@ -177,6 +184,7 @@ inline constexpr std::array ALL{
     HTTP_TELEMETRY_MAILBOX_UNAVAILABLE,
     WEB_SERVER_START_FAILED,
     WEB_ROUTE_REGISTER_FAILED,
+    SNTP_CLIENT_START_FAILED,
 };
 
 consteval bool all_distinct() {

@@ -74,8 +74,11 @@ read, names out of order or repeated, or a rule the device cannot follow.
 The quiet window's `config::QUIET_WINDOW_START` and `config::QUIET_WINDOW_END` are `"HH:MM"` times
 on that zone's clock. A changed window is stored like the other [settings](commands.md).
 
-The time itself is set by a [command](commands.md#requests) and held until the device restarts. A
-device without a time waters on the soil alone, and its quiet window holds nothing off.
+With `config::SNTP_ENABLED` on, the device takes the time from `config::SNTP_SERVER`, a domain name
+or a dotted IPv4 address, and syncs again from there. The build stops on a server that is neither.
+A [command](commands.md#requests) sets the time as well, and the next sync replaces it. Without
+SNTP a set time is held until the device restarts. A device without a time waters on the soil
+alone, and its quiet window holds nothing off.
 
 ## Status LED
 

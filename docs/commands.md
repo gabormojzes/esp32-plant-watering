@@ -77,8 +77,8 @@ apply first: `{"irrigation":{"runLength":30},"pump":{"run":true}}` waters for 30
 clock skips when it moves forward is refused. One it passes twice when it moves back takes the
 earlier instant.
 
-The time is held only until the device restarts. Until it is set, `irrigation.quietWindow` holds
-nothing off.
+The time is held until the next SNTP sync replaces it, or until the device restarts. Until it is
+set, `irrigation.quietWindow` holds nothing off.
 
 ## Validation
 

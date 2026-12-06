@@ -76,4 +76,5 @@ private:
 
     PeriodicTimer telemetry_timer_;
     PeriodicTimer system_info_timer_{SYSTEM_INFO_INTERVAL_US};
+    std::uint32_t address_count_{0};
 };

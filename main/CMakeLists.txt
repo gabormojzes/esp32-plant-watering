@@ -46,6 +46,7 @@ idf_component_register(
         "network/ip_stack.cpp"
         "time/time_manager.cpp"
         "time/system_time.cpp"
+        "time/sntp_client.cpp"
         "shared/math_utils.cpp"
         "core_dump.cpp"
         "reset_reason.cpp"
@@ -58,6 +59,7 @@ idf_component_register(
         esp_wifi
         esp_event
         esp_netif
+        lwip
         esp_adc
         driver
         mqtt
@@ -132,3 +134,8 @@ target_include_directories(${COMPONENT_LIB} PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 # under it. Deeper payloads are dropped.
 idf_component_get_property(json_lib json COMPONENT_LIB)
 target_compile_definitions(${json_lib} PRIVATE CJSON_NESTING_LIMIT=3)
+
+# lwIP's SNTP client takes any reply by default. Level 2 takes only one from the
+# server asked, on its port, that echoes the request's transmit time.
+idf_component_get_property(lwip_lib lwip COMPONENT_LIB)
+target_compile_definitions(${lwip_lib} PRIVATE SNTP_CHECK_RESPONSE=2)

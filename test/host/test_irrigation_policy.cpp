@@ -55,7 +55,7 @@ struct Fixture {
         .automatic_irrigation = true,
         .quiet_window = {},
     }};
-    TimeManager time_manager{{.zone = "UTC", .rule = {}}};
+    TimeManager time_manager{{.zone = "UTC", .rule = {}}, {}};
     IrrigationPolicy policy{
         runtime_settings, time_manager, IrrigationPolicy::Config{.max_reading_age_us = MAX_AGE_US}
     };

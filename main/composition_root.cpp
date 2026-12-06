@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string_view>
 
 #include "application.hpp"
@@ -56,13 +57,16 @@
 #include "shared/json_utils.hpp"
 #include "shared/math_utils.hpp"
 #include "shared/mqtt_utils.hpp"
+#include "shared/net_utils.hpp"
 #include "shared/pem_utils.hpp"
 #include "shared/time_utils.hpp"
 #include "shared/time_zone_utils.hpp"
 #include "storage/runtime_settings_store.hpp"
 #include "system_info.hpp"
 #include "telemetry_assembler.hpp"
+#include "time/sntp_client.hpp"
 #include "time/time_manager.hpp"
+#include "time/time_provider.hpp"
 #include "time/time_zones.hpp"
 #include "web/access_gate.hpp"
 #include "web/bearer_auth.hpp"
@@ -464,6 +468,11 @@ static_assert(
     "QUIET_WINDOW_START and QUIET_WINDOW_END must differ"
 );
 static_assert(LISTED_TIME_ZONE.has_value(), "TIME_ZONE is not listed in data/time_zones.txt");
+static_assert(
+    !config::SNTP_ENABLED || hostname_utils::is_valid_domain_name(config::SNTP_SERVER) ||
+        net_utils::is_ipv4_text(config::SNTP_SERVER),
+    "SNTP_SERVER is not a domain name or a dotted IPv4 address"
+);
 
 static_assert(config::SENSOR_ADC_UNIT < SOC_ADC_PERIPH_NUM, "SENSOR_ADC_UNIT is not on this chip");
 static_assert(
@@ -565,6 +574,8 @@ constexpr TimeManager::Config TIME_MANAGER_CONFIG{
                 .value_or(time_zone_utils::TimeZoneRule{}),
 };
 
+[[maybe_unused]] constexpr SntpClient::Config SNTP_CLIENT_CONFIG{.server = config::SNTP_SERVER};
+
 constexpr RuntimeSettingsStore::Config RUNTIME_SETTINGS_STORE_CONFIG{
     .version = config::SETTINGS_VERSION,
 };
@@ -590,6 +601,16 @@ constexpr RuntimeSettingsStore::Config RUNTIME_SETTINGS_STORE_CONFIG{
     } else {
         static NullNetworkProvider provider{};
         return provider;
+    }
+}
+
+[[nodiscard]] std::span<TimeProvider* const> create_time_providers() {
+    if constexpr (config::SNTP_ENABLED) {
+        static SntpClient sntp_client{SNTP_CLIENT_CONFIG};
+        static const std::array<TimeProvider*, 1> time_providers{&sntp_client};
+        return time_providers;
+    } else {
+        return {};
     }
 }
 
@@ -657,7 +678,7 @@ Application& create_application() {
 
     static PeriodicTask<SensorSampler> sensor_task{SENSOR_TASK_CONFIG, sensor_sampler};
 
-    static TimeManager time_manager{TIME_MANAGER_CONFIG};
+    static TimeManager time_manager{TIME_MANAGER_CONFIG, create_time_providers()};
     static const IrrigationPolicy irrigation_policy{
         runtime_settings, time_manager, IRRIGATION_POLICY_CONFIG
     };

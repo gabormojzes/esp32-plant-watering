@@ -60,6 +60,8 @@ CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048
 # no interface is ever given an IPv6 address.
 CONFIG_LWIP_IPV6=n
 
+CONFIG_LWIP_SNTP_UPDATE_DELAY=86400000
+
 # The station joins with a password or with none, never with an enterprise
 # login.
 CONFIG_ESP_WIFI_ENTERPRISE_SUPPORT=n

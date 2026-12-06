@@ -56,7 +56,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
     Pump pump{gpio_output};
     pump.init();
     fake_system_time::now_us = 0;
-    TimeManager time_manager{{.zone = "UTC", .rule = {}}};
+    TimeManager time_manager{{.zone = "UTC", .rule = {}}, {}};
     const IrrigationPolicy irrigation_policy{
         runtime_settings,
         time_manager,

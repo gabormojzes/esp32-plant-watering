@@ -573,7 +573,7 @@
     415: "the device could not read the request",
     503: "the device is busy. Try again in a moment"
   };
-  const TIME_SOURCES = { none: "not set", manual: "manual" };
+  const TIME_SOURCES = { none: "not set", manual: "manual", sntp: "network time" };
   const ICONS = {
     error: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.5h.01"/></svg>',
     warning: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.6 20h18.8zM12 10v4M12 17h.01"/></svg>',
@@ -1433,7 +1433,8 @@
       fill("setAdcMax", calibration.adcMax, 0);
     }
     const local = localDateTime(asObject(live.device.time).local);
-    if (!isTouched("timeDate", "timeTime") && !$("timeForm").contains(document.activeElement)) {
+    const timeEmpty = $("timeDate").value === "" && $("timeTime").value === "";
+    if (timeEmpty && !isTouched("timeDate", "timeTime") && !$("timeForm").contains(document.activeElement)) {
       put("timeDate", local ? local.day : "");
       put("timeTime", local ? local.clock : "");
     }
@@ -1798,6 +1799,8 @@
     document.querySelectorAll("[data-opens]").forEach((button) => button.setAttribute("aria-expanded", String(button.dataset.opens === name)));
     if (name === "settings" && previous !== "settings") {
       touched.clear();
+      $("timeDate").value = "";
+      $("timeTime").value = "";
       seedSettings();
     }
     if (name) {

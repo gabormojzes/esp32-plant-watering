@@ -57,7 +57,7 @@ constexpr TimeManager::Config UTC{.zone = "UTC", .rule = {}};
 // stubbed pin. The device time starts unset.
 struct Fixture {
     explicit Fixture(const TimeManager::Config& time_manager_config = UTC)
-        : time_manager{time_manager_config} {
+        : time_manager{time_manager_config, {}} {
         fake_system_time::now_us = 0;
         gpio_stub_level = 0;
         pump.init();

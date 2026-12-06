@@ -18,6 +18,13 @@ namespace config {
 inline constexpr char DEVICE_NAME[]{"your-device-name"};
 // The device's time zone, a name from data/time_zones.txt
 inline constexpr char TIME_ZONE[]{"Etc/UTC"};
+// Sets the time from SNTP_SERVER. Without it the time is lost on every restart
+// and has to be set again.
+inline constexpr bool SNTP_ENABLED{true};
+// A domain name or a dotted IPv4 address, up to 253 characters. Others are
+// time.cloudflare.com, time.google.com, time.apple.com, time.windows.com, a
+// regional pool such as europe.pool.ntp.org, or the router's own address.
+inline constexpr char SNTP_SERVER[]{"pool.ntp.org"};
 
 inline constexpr bool WIFI_ENABLED{true};
 // Which WiFi role runs. Settings of the other roles are unused.

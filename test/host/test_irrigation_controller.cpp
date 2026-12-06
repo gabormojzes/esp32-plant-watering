@@ -74,7 +74,7 @@ struct Fixture {
         .quiet_window = {}
     }};
     // Not set until a case sets it, in UTC
-    TimeManager time_manager{{.zone = "UTC", .rule = {}}};
+    TimeManager time_manager{{.zone = "UTC", .rule = {}}, {}};
     IrrigationPolicy irrigation_policy{
         runtime_settings, time_manager, IrrigationPolicy::Config{.max_reading_age_us = MAX_AGE_US}
     };

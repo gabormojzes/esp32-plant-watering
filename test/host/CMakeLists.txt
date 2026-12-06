@@ -211,7 +211,8 @@ target_include_directories(test_mqtt_inbox PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/stubs/hardware
   ${CMAKE_CURRENT_SOURCE_DIR}/stubs/network)
 # Every component is the real one but the indicator, messaging and the web
-# host, which fakes stand in for. No network is built in.
+# host, which fakes stand in for. No network provider is built in, and the IP
+# stack runs on stubs.
 add_host_test(test_application test_application.cpp
   ${FIRMWARE_DIR}/application.cpp
   ${FIRMWARE_DIR}/watchdog.cpp
@@ -226,10 +227,12 @@ add_host_test(test_application test_application.cpp
   ${FIRMWARE_DIR}/storage/runtime_settings_store.cpp
   ${FIRMWARE_DIR}/storage/nvs_manager.cpp
   ${FIRMWARE_DIR}/shared/math_utils.cpp
+  ${FIRMWARE_DIR}/network/ip_stack.cpp
   ${FIRMWARE_DIR}/time/time_manager.cpp
   fake_system_time.cpp)
 target_include_directories(test_application PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/stubs/hardware
+  ${CMAKE_CURRENT_SOURCE_DIR}/stubs/network
   ${CMAKE_CURRENT_SOURCE_DIR}/stubs/storage
   ${CMAKE_CURRENT_SOURCE_DIR}/stubs/system)
 add_host_test(test_fault_status_source test_fault_status_source.cpp)

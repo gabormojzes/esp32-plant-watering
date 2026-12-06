@@ -1,6 +1,8 @@
 #include <doctest.h>
 #include <driver/gpio.h>
 #include <esp_adc/adc_oneshot.h>
+#include <esp_event.h>
+#include <esp_netif.h>
 #include <nvs.h>
 
 #include <array>
@@ -10,6 +12,7 @@
 #include <string_view>
 
 #include "application.hpp"
+#include "fake_time_provider.hpp"
 #include "fake_web_host.hpp"
 #include "hardware/adc_reader.hpp"
 #include "hardware/gpio_output.hpp"
@@ -22,6 +25,7 @@
 #include "system_info.hpp"
 #include "time/time_info.hpp"
 #include "time/time_manager.hpp"
+#include "time/time_provider.hpp"
 
 using constants::US_PER_S;
 
@@ -170,7 +174,9 @@ struct Fixture {
         .quiet_window = {},
     }};
     RuntimeSettingsStore runtime_settings_store{runtime_settings, {.version = 1}};
-    TimeManager time_manager{{.zone = ZONE, .rule = ZONE_RULE}};
+    FakeTimeProvider time_provider{};
+    std::array<TimeProvider*, 1> time_providers{&time_provider};
+    TimeManager time_manager{{.zone = ZONE, .rule = ZONE_RULE}, time_providers};
     IrrigationPolicy irrigation_policy{
         runtime_settings, time_manager, {.max_reading_age_us = 60 * US_PER_S}
     };
@@ -202,6 +208,12 @@ struct Fixture {
         }
     };
 };
+
+// Delivers an IP event as ESP-IDF's event task would
+void post_ip_event(ip_event_t id) {
+    REQUIRE(esp_event_stub_handler != nullptr);
+    esp_event_stub_handler(nullptr, IP_EVENT, id, nullptr);
+}
 
 }  // namespace
 
@@ -329,6 +341,71 @@ TEST_CASE("a command's time is set on the zone's local clock within the tick") {
     CHECK(info.utc_s == time_zone_utils::to_utc(LOCAL_NOON_S, ZONE_RULE));
     CHECK(info.local_s == LOCAL_NOON_S);
     CHECK(std::string_view{info.zone} == ZONE);
+}
+
+TEST_CASE("init starts the time providers") {
+    const Fixture fixture{};
+    CHECK(fixture.time_provider.start_count == 1);
+}
+
+TEST_CASE("a sync sets the time within the tick") {
+    Fixture fixture{};
+    const std::int64_t utc_s{time_zone_utils::to_utc(LOCAL_NOON_S, ZONE_RULE).value_or(0)};
+    fixture.time_provider.sample = {.utc_us = utc_s * US_PER_S, .received_us = START_US};
+    fixture.application.tick(START_US);
+
+    const TimeInfo info{fixture.time_manager.info()};
+    CHECK(std::string_view{info.source} == "sntp");
+    CHECK(info.local_s == LOCAL_NOON_S);
+}
+
+TEST_CASE("a command's time stands over a sync arriving in the same tick") {
+    Fixture fixture{};
+    fixture.time_provider.sample = {.utc_us = 0, .received_us = START_US};
+    fixture.messaging.queue(time_command(static_cast<double>(LOCAL_NOON_S)));
+    fixture.application.tick(START_US);
+
+    const TimeInfo info{fixture.time_manager.info()};
+    CHECK(std::string_view{info.source} == "manual");
+    CHECK(info.local_s == LOCAL_NOON_S);
+}
+
+TEST_CASE("a new address asks the time providers for the time once") {
+    Fixture fixture{};
+    // The count runs on across test cases, and the first tick takes it up.
+    fixture.application.tick(START_US);
+    const int resync_count{fixture.time_provider.resync_count};
+
+    post_ip_event(IP_EVENT_STA_GOT_IP);
+    fixture.application.tick(START_US + 1);
+    CHECK(fixture.time_provider.resync_count == resync_count + 1);
+
+    fixture.application.tick(START_US + 2);
+    CHECK(fixture.time_provider.resync_count == resync_count + 1);
+}
+
+TEST_CASE("addresses between two ticks ask for the time once") {
+    Fixture fixture{};
+    fixture.application.tick(START_US);
+    const int resync_count{fixture.time_provider.resync_count};
+
+    post_ip_event(IP_EVENT_ETH_GOT_IP);
+    post_ip_event(IP_EVENT_PPP_GOT_IP);
+    post_ip_event(IP_EVENT_GOT_IP6);
+    fixture.application.tick(START_US + 1);
+    CHECK(fixture.time_provider.resync_count == resync_count + 1);
+}
+
+TEST_CASE("an IP event other than a new address asks for nothing") {
+    Fixture fixture{};
+    fixture.application.tick(START_US);
+    const int resync_count{fixture.time_provider.resync_count};
+
+    post_ip_event(IP_EVENT_STA_LOST_IP);
+    post_ip_event(IP_EVENT_AP_STAIPASSIGNED);
+    post_ip_event(IP_EVENT_TX_RX);
+    fixture.application.tick(START_US + 1);
+    CHECK(fixture.time_provider.resync_count == resync_count);
 }
 
 TEST_CASE("a refused command neither changes a setting nor starts the pump") {

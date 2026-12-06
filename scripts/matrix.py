@@ -13,7 +13,7 @@ chips:
 builds of each chip:
   full         Every feature on, as config.example.hpp ships, but WiFi off on a chip without a
                radio (esp32h2, esp32p4).
-  min          The bare minimum: WiFi, messaging, the dashboard and the LED off.
+  min          The bare minimum: WiFi, messaging, the dashboard, the LED and SNTP off.
   wifi-forced  Only on a chip without a radio: WiFi on, which the build must refuse.
 
 A full or min build passes when it builds, which a warning in main/ fails, and holds exactly the
@@ -89,6 +89,7 @@ FULL_SYMBOLS = frozenset(
         "MqttClient",
         "MqttTransport",
         "RgbLed",
+        "SntpClient",
         "TransportGroup",
         "WebServer",
         "WifiManager",
@@ -234,6 +235,7 @@ def configs():
     )
     minimal = replace_once(minimal, r"\bDASHBOARD_ENABLED\{\w+\}", "DASHBOARD_ENABLED{false}")
     minimal = replace_once(minimal, r"\bLED_ENABLED\{\w+\}", "LED_ENABLED{false}")
+    minimal = replace_once(minimal, r"\bSNTP_ENABLED\{\w+\}", "SNTP_ENABLED{false}")
     return full, no_wifi, minimal
 
 
