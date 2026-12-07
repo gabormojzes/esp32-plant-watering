@@ -82,7 +82,7 @@ frame is the same over every transport ([MQTT](mqtt.md), [HTTP API](http-api.md)
     "resetReason": "powerOn",
     "coreDump": false,
     "firmware": {
-      "version": "0.2.0",
+      "version": "0.3.0",
       "build": "b6c3172ee"
     },
     "chip": {
