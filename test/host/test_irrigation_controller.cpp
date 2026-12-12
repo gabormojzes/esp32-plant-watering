@@ -9,6 +9,7 @@
 #include "irrigation_controller.hpp"
 #include "irrigation_policy.hpp"
 #include "runtime_settings.hpp"
+#include "shared/constants.hpp"
 #include "time/time_manager.hpp"
 
 namespace {
@@ -52,6 +53,11 @@ struct Fixture {
         fake_system_time::now_us = 0;
         gpio_stub_level = 0;
         gpio_stub_set_level_calls = 0;
+        gpio_stub_set_level_result = ESP_OK;
+        gpio_stub_read_level.reset();
+        gpio_stub_set_direction_result = ESP_OK;
+        gpio_stub_released = false;
+        gpio_stub_released_level = 0;
         pump.init();
         // The claim drives the pin low. Only the writes after it are the controller's.
         gpio_stub_set_level_calls = 0;
@@ -62,7 +68,9 @@ struct Fixture {
         REQUIRE(pump.is_on());
     }
 
-    GpioOutput gpio_output{GpioOutput::Config{.pin = PIN}};
+    GpioOutput gpio_output{
+        GpioOutput::Config{.pin = PIN, .settle_time_us = 1 * constants::US_PER_MS}
+    };
     Pump pump{gpio_output};
     RuntimeSettings runtime_settings{RuntimeSettings::Config{
         .moisture_target = TARGET,
@@ -144,6 +152,51 @@ TEST_CASE("update never runs a faulted pump and counts nothing") {
     fixture.controller.update(DRY, START_US);
     CHECK_FALSE(fixture.pump.is_on());
     CHECK(fixture.controller.state(START_US).run_count == 0);
+}
+
+TEST_CASE("update starts no run when the pump will not switch on") {
+    Fixture fixture{};
+    gpio_stub_set_level_result = ESP_FAIL;
+    fixture.controller.update(DRY, START_US);
+    CHECK_FALSE(fixture.pump.is_on());
+    CHECK(fixture.controller.state(START_US).run_count == 0);
+    // The pin works again, and the faulted pump still starts nothing.
+    gpio_stub_set_level_result = ESP_OK;
+    fixture.controller.update(DRY, START_US + 1);
+    CHECK_FALSE(fixture.pump.is_on());
+    CHECK(fixture.controller.state(START_US + 1).run_count == 0);
+}
+
+TEST_CASE("update ends a run by releasing a pin that will not switch off") {
+    Fixture fixture{};
+    fixture.start_first_run();
+    gpio_stub_set_level_result = ESP_FAIL;
+    fixture.controller.update(DRY, START_US + RUN_LENGTH_US);
+    CHECK_FALSE(fixture.pump.is_on());
+    const IrrigationState state{fixture.controller.state(START_US + RUN_LENGTH_US)};
+    CHECK(state.current_run_time_us == 0);
+    CHECK(state.total_run_time_us == RUN_LENGTH_US);
+}
+
+TEST_CASE("update keeps a run going while the pump will not switch off, and ends it on a retry") {
+    Fixture fixture{};
+    fixture.start_first_run();
+    gpio_stub_set_level_result = ESP_FAIL;
+    gpio_stub_set_direction_result = ESP_FAIL;
+    fixture.controller.update(DRY, START_US + RUN_LENGTH_US);
+    CHECK(fixture.pump.is_on());
+    CHECK(fixture.controller.state(START_US + RUN_LENGTH_US).current_run_time_us == RUN_LENGTH_US);
+
+    gpio_stub_set_level_result = ESP_OK;
+    constexpr std::int64_t retry_us{START_US + RUN_LENGTH_US + 1};
+    fixture.controller.update(DRY, retry_us);
+    CHECK_FALSE(fixture.pump.is_on());
+    const IrrigationState state{fixture.controller.state(retry_us)};
+    CHECK(state.run_count == 1);
+    CHECK(state.current_run_time_us == 0);
+    // The run lasted until the pump actually stopped, and the wait starts there.
+    CHECK(state.total_run_time_us == RUN_LENGTH_US + 1);
+    CHECK(state.remaining_wait_time_us == WAIT_TIME_US);
 }
 
 TEST_CASE("update drives the pin on transitions only") {

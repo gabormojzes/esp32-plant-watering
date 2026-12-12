@@ -47,6 +47,11 @@ inline constexpr Fault PUMP_BRING_UP_FAILED{
     .severity = Severity::Error,
     .message = "Pump bring-up failed",
 };
+inline constexpr Fault PUMP_SWITCH_FAILED{
+    .code = "EPMP02",
+    .severity = Severity::Error,
+    .message = "Pump switch failed",
+};
 
 // Status LED - LED
 inline constexpr Fault STATUS_LED_INIT_FAILED{
@@ -167,6 +172,7 @@ inline constexpr std::array ALL{
     SENSOR_CALIBRATION_INVALID,
     SENSOR_SMOOTHED_UNAVAILABLE,
     PUMP_BRING_UP_FAILED,
+    PUMP_SWITCH_FAILED,
     STATUS_LED_INIT_FAILED,
     WATCHDOG_SUBSCRIBE_FAILED,
     SETTINGS_STORAGE_UNAVAILABLE,

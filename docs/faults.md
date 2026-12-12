@@ -38,6 +38,7 @@ two-digit id.
 | `ESEN05` | Error | Sensor | Sensor calibration range maps nothing |
 | `ESEN06` | Error | Sensor | Sensor smoothed reading unavailable |
 | `EPMP01` | Error | Pump | Pump bring-up failed |
+| `EPMP02` | Error | Pump | Pump switch failed |
 | `WLED01` | Warning | Status LED | Status LED init failed |
 | `EWDG01` | Error | Watchdog | Watchdog task subscribe failed |
 | `WSET01` | Warning | Settings | Settings storage unavailable |
@@ -62,4 +63,4 @@ two-digit id.
 An entry never leaves the `faults` array. A code is listed once however often it is raised, and a
 repeat only puts `active` back to `true` where the fault had cleared. A fault that clears stays
 listed with `active` back to `false`. Conditions checked only during bring-up stay `active` until
-reboot.
+reboot, and so does `EPMP02`.

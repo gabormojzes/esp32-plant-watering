@@ -100,6 +100,9 @@ void IrrigationController::start_run(Phase run_phase, std::int64_t now_us) {
 
 void IrrigationController::stop_run(std::int64_t now_us) {
     pump_.off();
+    if (pump_.is_on()) {
+        return;
+    }
     total_run_time_us_ += current_run_time(now_us);
     phase_ = Phase::Waiting;
     last_stop_us_ = now_us;

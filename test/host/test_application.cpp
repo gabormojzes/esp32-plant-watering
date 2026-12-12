@@ -27,6 +27,7 @@
 #include "time/time_manager.hpp"
 #include "time/time_provider.hpp"
 
+using constants::US_PER_MS;
 using constants::US_PER_S;
 
 // The device's own figures, which the host has none of.
@@ -158,7 +159,7 @@ struct Fixture {
         sensor, {.sensor_calibration = {.adc_min = ADC_MIN, .adc_max = ADC_MAX}, .ema_alpha = 0.2f}
     };
     PeriodicTask<SensorSampler> sensor_task{{.period_ms = 1000, .name = "sensor"}, sensor_sampler};
-    GpioOutput gpio_output{GpioOutput::Config{.pin = GPIO_NUM_22}};
+    GpioOutput gpio_output{GpioOutput::Config{.pin = GPIO_NUM_22, .settle_time_us = 1 * US_PER_MS}};
     Pump pump{gpio_output};
     FakeIndicator indicator{};
     NullNetworkProvider network_provider{};

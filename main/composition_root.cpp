@@ -2,6 +2,7 @@
 
 #include <driver/gpio.h>
 #include <esp_crt_bundle.h>
+#include <esp_private/panic_internal.h>
 #include <sdkconfig.h>
 #include <soc/soc_caps.h>
 
@@ -79,6 +80,19 @@
 #include "web/web_host.hpp"
 #include "web/web_server.hpp"
 
+// ESP-IDF's panic handler, under the name --wrap in main/CMakeLists.txt gives it. The linker
+// fixes both spellings.
+// NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
+extern "C" void __real_esp_panic_handler(panic_info_t* info);
+
+// A panic restarts only the CPU and leaves a running pump on through the core dump and the
+// boot. gpio_set_level takes no lock, which keeps it safe this far into a panic.
+// NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
+extern "C" void __wrap_esp_panic_handler(panic_info_t* info) {
+    gpio_set_level(config::PUMP_PIN, static_cast<std::uint32_t>(GpioOutput::Level::Low));
+    __real_esp_panic_handler(info);
+}
+
 namespace {
 
 constexpr std::int64_t TELEMETRY_INTERVAL_US{
@@ -124,6 +138,7 @@ constexpr SensorSampler::Config SENSOR_SAMPLER_CONFIG{
 
 constexpr GpioOutput::Config GPIO_OUTPUT_CONFIG{
     .pin = config::PUMP_PIN,
+    .settle_time_us = 1 * constants::US_PER_MS,
 };
 
 [[maybe_unused]] constexpr RgbLed::Config RGB_LED_CONFIG{

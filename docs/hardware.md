@@ -67,8 +67,8 @@ same ADC channel may sit on a different GPIO, which the chip's datasheet lists.
 - D1 and C1 are polarized: the diode's band (cathode) and the capacitor's + leg go to the pump
   supply +.
 - Q1 (TO-220), seen from the front with the legs down: gate, drain, source, left to right.
-- R2 keeps the pump off while U1 powers up. A crash or watchdog reset leaves the pump pin
-  as it was, and a running pump keeps running until the firmware has started again.
+- R2 keeps the pump off while U1 powers up, and once the firmware stops driving the pin after a
+  failed bring-up or switch (`EPMP01`, `EPMP02`). A crash or watchdog reset switches the pump off.
 - R3 pulls the sensor signal up to 3.3 V instead of leaving it floating. A disconnected sensor then
   reads above `config::SENSOR_ADC_MAX` and raises `ESEN03`, as long as `config::SENSOR_ADC_MAX`
   stays below what the unplugged sensor reads.

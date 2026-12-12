@@ -6,12 +6,13 @@ class GpioOutput;
 
 // The device's water pump. Not thread-safe; one task owns it and makes every
 // call.
+//
+// A pin that fails to switch faults the pump until restarted, and is released to
+// the gate pull-down, which holds the pump off.
 class Pump {
 public:
     explicit Pump(GpioOutput& gpio_output);
-    // Brings the pump up. A pump that cannot switch reports faulted.
     void init();
-    // Starts the pump. A faulted pump ignores this and stays off.
     void on();
     void off();
     bool is_on() const;

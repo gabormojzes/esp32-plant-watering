@@ -87,6 +87,9 @@ target_compile_options(${COMPONENT_LIB} PRIVATE
     -Wsign-compare
 )
 
+# Puts __wrap_esp_panic_handler, in composition_root.cpp, in front of ESP-IDF's panic handler
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_panic_handler")
+
 idf_build_get_property(project_ver PROJECT_VER)
 target_compile_definitions(${COMPONENT_LIB} PRIVATE FIRMWARE_VERSION="${project_ver}")
 

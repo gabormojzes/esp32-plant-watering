@@ -14,6 +14,7 @@
 #include <soc/gpio_num.h>
 
 #include <cstdint>
+#include <optional>
 
 // As ESP-IDF 5.5.6 declares them in esp_bit_defs.h, hal/gpio_types.h and
 // driver/gpio.h. gpio_config_t leaves out the hysteresis field, which the real
@@ -78,13 +79,61 @@ inline esp_err_t gpio_stub_config_result{ESP_OK};
 // and read them back.
 inline std::uint32_t gpio_stub_level{0};
 inline int gpio_stub_set_level_calls{0};
+// Tests set this to a nonzero value to make gpio_set_level() fail. A failed write
+// still counts as a call, and leaves the level as it was.
+inline esp_err_t gpio_stub_set_level_result{ESP_OK};
+// Tests set this to make the pin read back a level other than the one driven
+inline std::optional<std::uint32_t> gpio_stub_read_level{};
+// Tests set this to a nonzero value to make gpio_set_direction() fail
+inline esp_err_t gpio_stub_set_direction_result{ESP_OK};
+// Whether the pin's input is on. A pin whose input is off reads 0 at any level.
+inline bool gpio_stub_input_enabled{false};
+// Whether the pin has stopped driving, and the level its pull then reads. A claim
+// drives it again.
+inline bool gpio_stub_released{false};
+inline std::uint32_t gpio_stub_released_level{0};
+// Tests set this to make a slow pin. That many reads return the lagging level
+// before the pin's own level shows.
+inline int gpio_stub_lagging_reads{0};
+inline std::uint32_t gpio_stub_lagging_level{0};
 
-inline esp_err_t gpio_config(const gpio_config_t* /*pGPIOConfig*/) {
-    return gpio_stub_config_result;
+inline esp_err_t gpio_config(const gpio_config_t* pGPIOConfig) {
+    if (gpio_stub_config_result != ESP_OK) {
+        return gpio_stub_config_result;
+    }
+    gpio_stub_input_enabled = (pGPIOConfig->mode & GPIO_MODE_DEF_INPUT) != 0;
+    gpio_stub_released = false;
+    return ESP_OK;
+}
+
+inline esp_err_t gpio_set_direction(gpio_num_t /*gpio_num*/, gpio_mode_t mode) {
+    if (gpio_stub_set_direction_result != ESP_OK) {
+        return gpio_stub_set_direction_result;
+    }
+    gpio_stub_input_enabled = (mode & GPIO_MODE_DEF_INPUT) != 0;
+    gpio_stub_released = (mode & GPIO_MODE_DEF_OUTPUT) == 0;
+    return ESP_OK;
 }
 
 inline esp_err_t gpio_set_level(gpio_num_t /*gpio_num*/, std::uint32_t level) {
-    gpio_stub_level = level;
     ++gpio_stub_set_level_calls;
+    if (gpio_stub_set_level_result != ESP_OK) {
+        return gpio_stub_set_level_result;
+    }
+    gpio_stub_level = level;
     return ESP_OK;
+}
+
+inline int gpio_get_level(gpio_num_t /*gpio_num*/) {
+    if (!gpio_stub_input_enabled) {
+        return 0;
+    }
+    if (gpio_stub_lagging_reads > 0) {
+        --gpio_stub_lagging_reads;
+        return static_cast<int>(gpio_stub_lagging_level);
+    }
+    if (gpio_stub_released) {
+        return static_cast<int>(gpio_stub_released_level);
+    }
+    return static_cast<int>(gpio_stub_read_level.value_or(gpio_stub_level));
 }

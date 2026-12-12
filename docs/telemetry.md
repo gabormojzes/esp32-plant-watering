@@ -54,7 +54,7 @@ frame is the same over every transport ([MQTT](mqtt.md), [HTTP API](http-api.md)
 | `pump.currentRunTime` | integer | s | Seconds into the current run; `0` while the pump is off |
 | `pump.idleTime` | integer | s | Seconds since the pump last stopped, or since boot before the first run; `0` while it runs |
 | `pump.totalRunTime` | integer | s | Seconds the pump has run since boot |
-| `pump.faulted` | boolean | | The pump cannot switch; no run starts |
+| `pump.faulted` | boolean | | Pump bring-up or a switch failed; no run starts until reboot |
 | `irrigation.moistureTarget` | number | % | Moisture target |
 | `irrigation.moistureDeadband` | number | % | Hysteresis either side of the target |
 | `irrigation.automatic` | boolean | | Automatic irrigation is on; while off, no automatic run starts |

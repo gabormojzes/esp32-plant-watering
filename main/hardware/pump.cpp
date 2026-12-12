@@ -15,13 +15,13 @@ constexpr char TAG[]{"PUMP"};
 Pump::Pump(GpioOutput& gpio_output) : gpio_output_{gpio_output} {}
 
 void Pump::init() {
-    // Active high; low is off
-    const bool output_ready{gpio_output_.init(GpioOutput::Level::Low)};
-    // Without its pin the pump cannot switch, and on() then does nothing while
-    // is_on() stays false.
-    faulted_ = !output_ready;
-    if (faulted_) {
+    const bool ready{
+        gpio_output_.init(GpioOutput::Level::Low) && gpio_output_.reads(GpioOutput::Level::Low)
+    };
+    if (!ready) {
+        faulted_ = true;
         faults::raise(fault_definitions::PUMP_BRING_UP_FAILED);
+        gpio_output_.release();
     }
 }
 
@@ -29,7 +29,13 @@ void Pump::on() {
     if (faulted_ || on_) {
         return;
     }
-    gpio_output_.set_high();
+    const bool switched{gpio_output_.set_high() && gpio_output_.reads(GpioOutput::Level::High)};
+    if (!switched) {
+        faulted_ = true;
+        faults::raise(fault_definitions::PUMP_SWITCH_FAILED);
+        gpio_output_.release();
+        return;
+    }
     on_ = true;
     ESP_LOGI(TAG, "Switched on");
 }
@@ -38,9 +44,17 @@ void Pump::off() {
     if (!on_) {
         return;
     }
-    gpio_output_.set_low();
-    on_ = false;
-    ESP_LOGI(TAG, "Switched off");
+    const bool switched{gpio_output_.set_low() && gpio_output_.reads(GpioOutput::Level::Low)};
+    if (!switched) {
+        faulted_ = true;
+        faults::raise(fault_definitions::PUMP_SWITCH_FAILED);
+        gpio_output_.release();
+    }
+    // A failed switch still ends with the pump off when the released pin settles low.
+    if (gpio_output_.reads(GpioOutput::Level::Low)) {
+        on_ = false;
+        ESP_LOGI(TAG, "Switched off");
+    }
 }
 
 bool Pump::is_on() const {

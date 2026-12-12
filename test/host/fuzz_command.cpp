@@ -23,6 +23,7 @@
 #include "time/time_info.hpp"
 #include "time/time_manager.hpp"
 
+using constants::US_PER_MS;
 using constants::US_PER_S;
 
 // Decodes whatever a transport could deliver and applies what passes the
@@ -52,7 +53,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
         .automatic_irrigation = true,
         .quiet_window = {.enabled = false, .start_s = 79200, .end_s = 21600},
     }};
-    GpioOutput gpio_output{GpioOutput::Config{.pin = GPIO_NUM_22}};
+    GpioOutput gpio_output{GpioOutput::Config{.pin = GPIO_NUM_22, .settle_time_us = 1 * US_PER_MS}};
     Pump pump{gpio_output};
     pump.init();
     fake_system_time::now_us = 0;

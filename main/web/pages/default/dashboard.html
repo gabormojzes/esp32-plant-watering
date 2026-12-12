@@ -747,11 +747,13 @@
     const pump = frame.pump;
     const irrigation = frame.irrigation;
     const idle = { title: "Idle for", seconds: pump.idleTime };
+    const running = { title: "Running for", seconds: pump.currentRunTime };
     if (pump.faulted) {
-      return { name: "faulted", ...idle };
+      // A pump whose pin would not switch off can still be running
+      return { name: "faulted", ...(pump.on ? running : idle) };
     }
     if (pump.on) {
-      return { name: "running", title: "Running for", seconds: pump.currentRunTime };
+      return { name: "running", ...running };
     }
     if (!irrigation.automatic) {
       return { name: "disabled", ...idle };
@@ -826,7 +828,7 @@
     const pump = live.pump;
     const button = $("pumpRequest");
     button.dataset.request = pump.on ? "stop" : "run";
-    button.setAttribute("aria-disabled", String(pumpSending || pump.faulted));
+    button.setAttribute("aria-disabled", String(pumpSending || (pump.faulted && !pump.on)));
     setText($("pumpRequestText"), pumpNote || (pump.on ? "Stop" : "Water now"));
     button.title = pump.on ? "Stop watering"
       : isNumber(live.irrigation.runLength) ? "Water for " + duration(live.irrigation.runLength) : "Water now";

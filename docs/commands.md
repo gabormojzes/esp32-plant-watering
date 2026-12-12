@@ -64,7 +64,8 @@ These fields act once and are never stored.
 A run starts whenever the pump is off and not faulted: during the boot lockout or the wait after a
 run, with `irrigation.automatic` off, and on wet soil. A run asked for while the pump runs is
 ignored. A manual run ends at `irrigation.runLength` or on `pump.stop`, and neither the reading
-nor `irrigation.automatic` ends it.
+nor `irrigation.automatic` ends it. A pump that will not switch off keeps its run going until a
+later stop succeeds.
 
 However a run ends, the wait counts from that moment, the same as after an automatic run. With
 `irrigation.waitTime` at `0`, soil still below the band starts an automatic run straight after a

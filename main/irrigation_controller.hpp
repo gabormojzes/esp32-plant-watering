@@ -29,7 +29,8 @@ public:
     );
     void update(const SensorSnapshot& sensor_snapshot, std::int64_t now_us);
     // Acts on the request at once. A run starts only while the pump is off. A stop
-    // ends a run of either kind as if it had finished, and the wait follows.
+    // ends a run of either kind as if it had finished, and the wait follows. A pump
+    // that does not switch off keeps the run going until a later stop succeeds.
     void request(PumpRequest pump_request, std::int64_t now_us);
     IrrigationState state(std::int64_t now_us) const;
 

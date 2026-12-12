@@ -23,6 +23,7 @@
 #include "time/time_info.hpp"
 #include "time/time_manager.hpp"
 
+using constants::US_PER_MS;
 using constants::US_PER_S;
 
 namespace {
@@ -63,7 +64,7 @@ struct Fixture {
         pump.init();
     }
 
-    GpioOutput gpio_output{GpioOutput::Config{.pin = GPIO_NUM_22}};
+    GpioOutput gpio_output{GpioOutput::Config{.pin = GPIO_NUM_22, .settle_time_us = 1 * US_PER_MS}};
     Pump pump{gpio_output};
     RuntimeSettings runtime_settings{RuntimeSettings::Config{
         .moisture_target = TARGET,
