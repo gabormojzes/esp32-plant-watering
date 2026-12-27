@@ -16,7 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 
-// As ESP-IDF 5.5.6 declares them in mqtt_client.h, without the MQTT 5 members.
+// As ESP-IDF 5.5.7 declares them in mqtt_client.h, without the MQTT 5 members.
 // esp_mqtt_client_config_t leaves out the two network fields spelled in
 // esp_transport.h types.
 typedef struct esp_mqtt_client* esp_mqtt_client_handle_t;

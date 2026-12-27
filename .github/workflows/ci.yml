@@ -140,5 +140,5 @@ jobs:
         # The image's entrypoint sets up ESP-IDF before running the command.
         run: >
           docker run --rm -e IDF_TARGET=esp32c6 -v "$GITHUB_WORKSPACE:/project" -w /project
-          espressif/idf:v5.5.6@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84
+          espressif/idf:v5.5.7@sha256:aa17bee083eb2dddc80b9e42303da1b37c2339cec539fcb38ebf32c5c3e5cafe
           idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.prod" build

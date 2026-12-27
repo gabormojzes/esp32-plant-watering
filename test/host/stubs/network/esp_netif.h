@@ -13,7 +13,7 @@
 
 #include <cstddef>
 
-// As ESP-IDF 5.5.6 declares them in esp_netif_types.h
+// As ESP-IDF 5.5.7 declares them in esp_netif_types.h
 typedef enum {
     IP_EVENT_STA_GOT_IP,
     IP_EVENT_STA_LOST_IP,

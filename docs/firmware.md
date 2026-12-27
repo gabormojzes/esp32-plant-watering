@@ -5,14 +5,14 @@ crash left behind.
 
 ## Chips and ESP-IDF versions
 
-The firmware is developed and tested with **ESP-IDF v5.5.6** on an **ESP32-C6**
-([install guide](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32c6/get-started/)).
+The firmware is developed and tested with **ESP-IDF v5.5.7** on an **ESP32-C6**
+([install guide](https://docs.espressif.com/projects/esp-idf/en/v5.5.7/esp32c6/get-started/)).
 Builds are also checked for these chips and ESP-IDF versions:
 
 | Chips | ESP-IDF |
 |---|---|
-| ESP32, ESP32-S2, ESP32-S3, ESP32-C2, ESP32-C3, ESP32-C6, ESP32-H2, ESP32-P4 | >= 5.4.2 and <= 5.5.6 |
-| ESP32-C5, ESP32-C61 | >= 5.5.1 and <= 5.5.6 |
+| ESP32, ESP32-S2, ESP32-S3, ESP32-C2, ESP32-C3, ESP32-C6, ESP32-H2, ESP32-P4 | >= 5.4.2 and <= 5.5.7 |
+| ESP32-C5, ESP32-C61 | >= 5.5.1 and <= 5.5.7 |
 
 The default chip is `CONFIG_IDF_TARGET` in [`sdkconfig.defaults`](../sdkconfig.defaults). Another
 chip needs its own pins in `main/config.hpp` (see [Hardware](hardware.md#pin-map)).
@@ -32,7 +32,7 @@ A build needs `main/config.hpp` (see [Configuration](configuration.md)) and the 
 sourced in each terminal:
 
 ```bash
-. ~/esp/v5.5.6/esp-idf/export.sh
+. ~/esp/v5.5.7/esp-idf/export.sh
 ```
 
 `scripts/firmware.py` takes a profile, a chip and one or more commands:

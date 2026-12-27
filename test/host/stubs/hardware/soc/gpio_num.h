@@ -8,7 +8,7 @@
 // Host stub for the ESP-IDF GPIO pin type, separate from the driver stub as in
 // the real headers.
 
-// As ESP-IDF 5.5.6 declares it for the ESP32-C6
+// As ESP-IDF 5.5.7 declares it for the ESP32-C6
 typedef enum {
     GPIO_NUM_NC = -1,
     GPIO_NUM_0 = 0,

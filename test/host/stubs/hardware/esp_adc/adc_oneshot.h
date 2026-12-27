@@ -12,7 +12,7 @@
 
 #include <esp_err.h>
 
-// As ESP-IDF 5.5.6 declares them in hal/adc_types.h and esp_adc/adc_oneshot.h,
+// As ESP-IDF 5.5.7 declares them in hal/adc_types.h and esp_adc/adc_oneshot.h,
 // without the deprecated ADC_ATTEN_DB_11 and the LP-core ULP mode of chips that
 // have one. The clock source takes the real header's default type.
 typedef enum {

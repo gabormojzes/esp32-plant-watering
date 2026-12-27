@@ -4,7 +4,7 @@
 usage: scripts/matrix.py [CHIP...] [--idf TAG] [-v]
 
   CHIP         one or more of the chips below (default: all of them, in this order)
-  --idf TAG    the espressif/idf image tag to build with (default: v5.5.6, pinned to its digest)
+  --idf TAG    the espressif/idf image tag to build with (default: v5.5.7, pinned to its digest)
   -v           streams each build's output as it runs
 
 chips:
@@ -51,9 +51,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_TEMPLATE = ROOT / "main" / "config.example.hpp"
 IMAGE = "espressif/idf"
-DEFAULT_IDF = "v5.5.6"
+DEFAULT_IDF = "v5.5.7"
 # A tag can be moved to another image. The default stays on the one it named when it was chosen.
-DEFAULT_IDF_DIGEST = "sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84"
+DEFAULT_IDF_DIGEST = "sha256:aa17bee083eb2dddc80b9e42303da1b37c2339cec539fcb38ebf32c5c3e5cafe"
 
 CHIPS = (
     "esp32",

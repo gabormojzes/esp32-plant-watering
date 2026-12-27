@@ -13,7 +13,7 @@
 
 #define pdMS_TO_TICKS(ms) (ms)
 
-// As ESP-IDF 5.5.6 declares them in portmacro.h and projdefs.h for a RISC-V chip
+// As ESP-IDF 5.5.7 declares them in portmacro.h and projdefs.h for a RISC-V chip
 // with 32-bit ticks
 #define portBASE_TYPE int
 
