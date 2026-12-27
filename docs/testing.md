@@ -59,7 +59,7 @@ container (see below), and `scripts/firmware.py` on the host (see
 Docker, Python 3 and git.
 
 ```bash
-scripts/matrix.py                             # Every chip, on ESP-IDF v5.5.7
+scripts/matrix.py                             # Every chip, on the default ESP-IDF version
 scripts/matrix.py esp32c6 esp32h2             # Only these chips
 scripts/matrix.py -v esp32c5                  # With each build's full output
 scripts/matrix.py --idf v5.4.2 esp32 esp32c6  # On another ESP-IDF version

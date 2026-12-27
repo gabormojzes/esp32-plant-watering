@@ -16,7 +16,7 @@
 #include <cstdint>
 #include <optional>
 
-// As ESP-IDF 5.5.7 declares them in esp_bit_defs.h, hal/gpio_types.h and
+// As ESP-IDF declares them in esp_bit_defs.h, hal/gpio_types.h and
 // driver/gpio.h. gpio_config_t leaves out the hysteresis field, which the real
 // header has only on chips with SOC_GPIO_SUPPORT_PIN_HYS_FILTER.
 #define BIT0 0x00000001

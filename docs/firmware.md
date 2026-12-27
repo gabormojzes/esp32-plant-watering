@@ -32,7 +32,7 @@ A build needs `main/config.hpp` (see [Configuration](configuration.md)) and the 
 sourced in each terminal:
 
 ```bash
-. ~/esp/v5.5.7/esp-idf/export.sh
+. path/to/esp-idf/export.sh
 ```
 
 `scripts/firmware.py` takes a profile, a chip and one or more commands:

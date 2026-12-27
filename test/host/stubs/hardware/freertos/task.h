@@ -14,7 +14,7 @@
 
 #include <cstdint>
 
-// As ESP-IDF 5.5.7 declares them in freertos/projdefs.h and freertos/task.h
+// As ESP-IDF declares them in freertos/projdefs.h and freertos/task.h
 typedef void (*TaskFunction_t)(void*);
 typedef struct tskTaskControlBlock* TaskHandle_t;
 

@@ -16,7 +16,7 @@
 #include <cstddef>
 #include <cstring>
 
-// As ESP-IDF 5.5.7 declares it in freertos/queue.h
+// As ESP-IDF declares it in freertos/queue.h
 typedef struct QueueDefinition* QueueHandle_t;
 
 // The queue FreeRTOS leaves opaque

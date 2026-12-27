@@ -12,7 +12,7 @@ struct Reason {
     const char* name{nullptr};
 };
 
-// Every reason ESP-IDF 5.5.7 defines. The unknown one must come first because it is the fallback.
+// Every reason ESP-IDF defines. The unknown one must come first because it is the fallback.
 constexpr std::array REASONS{
     Reason{.reason = ESP_RST_UNKNOWN, .name = "unknown"},
     Reason{.reason = ESP_RST_POWERON, .name = "powerOn"},

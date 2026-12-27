@@ -4,7 +4,7 @@
 usage: scripts/matrix.py [CHIP...] [--idf TAG] [-v]
 
   CHIP         one or more of the chips below (default: all of them, in this order)
-  --idf TAG    the espressif/idf image tag to build with (default: v5.5.7, pinned to its digest)
+  --idf TAG    the espressif/idf image tag to build with (default: the one this script pins)
   -v           streams each build's output as it runs
 
 chips:

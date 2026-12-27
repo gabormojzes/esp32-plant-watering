@@ -11,12 +11,11 @@ plants, but all of them are watered on the reading from the one pot the sensor s
 
 ## Quick start
 
-With [ESP-IDF v5.5.7](https://docs.espressif.com/projects/esp-idf/en/v5.5.7/esp32c6/get-started/)
-installed and an ESP32-C6 connected:
+With [ESP-IDF](docs/firmware.md#chips-and-esp-idf-versions) installed and an ESP32-C6 connected:
 
 ```bash
 cp main/config.example.hpp main/config.hpp  # Holds credentials, pins and calibration.
-. ~/esp/v5.5.7/esp-idf/export.sh
+. path/to/esp-idf/export.sh
 scripts/firmware.py flash
 ```
 
