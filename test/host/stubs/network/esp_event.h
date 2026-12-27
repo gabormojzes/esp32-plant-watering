@@ -19,7 +19,6 @@ typedef void (*esp_event_handler_t)(
     void* event_handler_arg, esp_event_base_t event_base, std::int32_t event_id, void* event_data
 );
 
-// As ESP-IDF declares it in esp_event_base.h
 #define ESP_EVENT_ANY_ID -1
 
 // The handler registered last, which a test calls as the event task would
