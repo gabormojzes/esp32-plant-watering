@@ -109,7 +109,7 @@ inline constexpr float MOISTURE_DEADBAND{1.0f};  // Hysteresis either side of th
 // Water whenever the soil calls for it. False starts no automatic run until a
 // command turns it on.
 inline constexpr bool AUTOMATIC_IRRIGATION{true};
-// Run length, 1..300 s
+// Run length, 1..60 s
 inline constexpr std::int64_t IRRIGATION_RUN_LENGTH_S{1};
 // Wait between runs, 0..86400 s
 inline constexpr std::int64_t IRRIGATION_WAIT_TIME_S{3600};

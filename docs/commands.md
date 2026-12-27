@@ -12,7 +12,7 @@ transport ([MQTT](mqtt.md), [HTTP API](http-api.md)).
 | `irrigation.moistureTarget` | number | `0` to `100`, rounded to a tenth | Moisture target, % |
 | `irrigation.moistureDeadband` | number | `0` to `100`, rounded to a tenth | Hysteresis either side of the target, % |
 | `irrigation.automatic` | boolean | `true` or `false` | Water whenever the soil calls for it. `false` starts no automatic run and stops one in progress |
-| `irrigation.runLength` | integer | `1` to `300` (5 min) | Run length, seconds |
+| `irrigation.runLength` | integer | `1` to `60` (1 min) | Run length, seconds |
 | `irrigation.waitTime` | integer | `0` to `86400` (1 day) | Wait between runs, seconds |
 | `irrigation.quietWindow.enabled` | boolean | `true` or `false` | Hold automatic irrigation off inside the window every day. `true` starts no automatic run inside it and stops one in progress |
 | `irrigation.quietWindow.start` | string | `"HH:MM"`, `00:00` to `23:59` | Where the window starts, on the local clock |

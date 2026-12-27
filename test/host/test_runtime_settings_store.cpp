@@ -31,7 +31,7 @@ constexpr std::int64_t WAIT_TIME_US{3600 * US_PER_S};
 // In every seeded set, a value the defaults lack shows the load landed.
 constexpr float STORED_TARGET{42.0f};
 constexpr float STORED_DEADBAND{1.5f};
-constexpr std::int64_t STORED_RUN_LENGTH_US{120 * US_PER_S};
+constexpr std::int64_t STORED_RUN_LENGTH_US{45 * US_PER_S};
 constexpr std::int64_t STORED_WAIT_TIME_US{7200 * US_PER_S};
 constexpr std::uint32_t STORED_AUTOMATIC{0};
 constexpr std::uint32_t STORED_ADC_MIN{1200};
@@ -514,7 +514,7 @@ TEST_CASE("a marked change is written and committed, an unmarked one is not") {
     fixture.store.save_if_dirty();
     CHECK(nvs_stub_commits == committed_at_load);
 
-    REQUIRE(fixture.runtime_settings.set_irrigation_run_length(90 * US_PER_S));
+    REQUIRE(fixture.runtime_settings.set_irrigation_run_length(30 * US_PER_S));
     fixture.store.mark_dirty();
     fixture.store.save_if_dirty();
 
@@ -522,7 +522,7 @@ TEST_CASE("a marked change is written and committed, an unmarked one is not") {
     CHECK_FALSE(sink.holds(fault_definitions::SETTINGS_WRITE_FAILED.code));
     const NvsEntryStub* stored_run_length{nvs_stub_find(KEY_IRRIGATION_RUN_LENGTH_US)};
     REQUIRE(stored_run_length != nullptr);
-    CHECK(stored_run_length->wide_value == 90 * US_PER_S);
+    CHECK(stored_run_length->wide_value == 30 * US_PER_S);
     const NvsEntryStub* stored_automatic{nvs_stub_find(KEY_AUTOMATIC_IRRIGATION)};
     REQUIRE(stored_automatic != nullptr);
     CHECK(stored_automatic->value == 1);

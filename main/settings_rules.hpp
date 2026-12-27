@@ -18,7 +18,7 @@ namespace settings_rules {
 // band must fit the percent range.
 inline constexpr float MIN_MOISTURE_DEADBAND{0.0f};
 inline constexpr std::int64_t MIN_IRRIGATION_RUN_LENGTH_US{1};  // Any positive run length
-inline constexpr std::int64_t MAX_IRRIGATION_RUN_LENGTH_US{300 * constants::US_PER_S};
+inline constexpr std::int64_t MAX_IRRIGATION_RUN_LENGTH_US{60 * constants::US_PER_S};
 inline constexpr std::int64_t MIN_IRRIGATION_WAIT_TIME_US{0};  // Back-to-back runs allowed
 inline constexpr std::int64_t MAX_IRRIGATION_WAIT_TIME_US{86400 * constants::US_PER_S};
 
