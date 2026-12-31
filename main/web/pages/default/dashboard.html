@@ -8,6 +8,7 @@
 <style>
   :root {
     --page: #eceeef;
+    --decimals: 0.7;
     --surface: #e1e4e5;
     --surface-2: #d6d9db;
     --line: #d0d3d5;
@@ -50,6 +51,7 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --page: #121314;
+      --decimals: 0.5;
       --surface: #1b1d1f;
       --surface-2: #24272a;
       --line: #292c2f;
@@ -87,6 +89,7 @@
   }
   :root[data-theme="dark"] {
     --page: #121314;
+    --decimals: 0.5;
     --surface: #1b1d1f;
     --surface-2: #24272a;
     --line: #292c2f;
@@ -139,7 +142,7 @@
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-  [data-connection="offline"] main { opacity: 0.55; }
+  [data-connection="offline"] main, [data-connection="offline"] .panel:not([data-panel="settings"]) .panel__scroll { opacity: 0.55; }
   /* Until the first reading arrives nothing fades, so the page opens in its state's colour, not from grey */
   :root:not([data-live]) * { transition: none !important; }
 
@@ -152,6 +155,7 @@
   .topbar { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid var(--line); background: var(--page); }
   .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: var(--bar); }
   .header__brand { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--accent-ink); transition: color 0.6s; }
+  .header__brand svg { flex: none; }
   .header__title { flex: none; color: var(--ink); font-size: 15px; font-weight: 600; }
   /* The device's name after the title, so each plant's page says whose it is; it gives way first when the bar fills */
   .header__device { min-width: 0; overflow: hidden; color: var(--ink-2); font-size: 15px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
@@ -165,8 +169,10 @@
   .chip[data-tone="error"] { background: var(--chip-error-bg); color: var(--chip-error-fg); }
   .chip[data-tone="warning"] { background: var(--chip-warning-bg); color: var(--chip-warning-fg); }
   .chip[data-tone="plain"] { width: 28px; padding: 0; justify-content: center; background: none; }
+  /* Offline on a phone the counts are old and the dock still shows them, so the device's name takes their room */
+  @media (max-width: 575.98px) { [data-connection="offline"] .chip:is([data-tone="error"], [data-tone="warning"]) { display: none; } }
   .icon-button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--r-ctl); background: none; }
-  .icon-button:hover { background: var(--surface); }
+  @media (hover: hover) { .icon-button:hover { background: var(--surface); } }
   .theme svg, .fullscreen svg { display: none; }
   .fullscreen[data-state="off"] [data-icon="enter"], .fullscreen[data-state="on"] [data-icon="exit"] { display: block; }
   .theme[data-choice="system"] [data-icon="system"], .theme[data-choice="light"] [data-icon="light"], .theme[data-choice="dark"] [data-icon="dark"] { display: block; }
@@ -183,7 +189,7 @@
   .panel[data-open] { visibility: visible; }
   .panel__head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 6px; padding: 16px 10px 4px 16px; }
   .panel__title { font-size: 17px; font-weight: 600; }
-  .panel__scroll { flex: 1; min-height: 0; padding: 12px 16px 32px; overflow-y: auto; overscroll-behavior: contain; }
+  .panel__scroll { flex: 1; min-height: 0; padding: 12px 16px 32px; overflow-y: auto; overscroll-behavior: contain; transition: opacity 0.3s var(--ease); }
   @media (min-width: 576px) { .panel__head { padding-left: 12px; padding-right: 6px; } .panel__scroll { padding-left: 12px; padding-right: 12px; } }
   /* A page fades in where the home was, and the home steps back */
   :root .home { transition: opacity 0.3s var(--ease); }
@@ -195,7 +201,8 @@
   .dock { position: fixed; z-index: 35; right: 0; bottom: 0; left: 0; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line); background: var(--page); }
   .dock__row { display: grid; grid-template-columns: repeat(3, 1fr); width: min(420px, 100%); margin: 0 auto; }
   .dock__item { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; height: 62px; padding: 0; border: 0; background: none; color: var(--ink-3); font-size: 12px; font-weight: 500; transition: color 0.25s, background-color 0.25s; }
-  .dock__item:hover { color: var(--ink); }
+  @media (hover: hover) { .dock__item:hover { color: var(--ink); } }
+  .dock__item:focus-visible { border-radius: var(--r-ctl-small); outline-offset: -4px; }
   .dock__item[aria-expanded="true"] { color: var(--accent-ink); }
   .dock__item .count { position: absolute; top: 7px; left: calc(50% + 8px); min-width: 18px; height: 18px; padding: 0 5px; line-height: 18px; }
 
@@ -206,7 +213,7 @@
   .block__note { color: var(--ink-3); font-size: 13px; }
   .stats { display: flex; gap: 18px; color: var(--ink-3); font-size: 13px; }
   .stats b { margin-left: 4px; color: var(--ink); font-weight: 600; }
-  .chart { position: relative; height: 240px; --chart-trace: var(--accent-ink); --chart-fill: color-mix(in srgb, var(--accent-ink) 14%, transparent); --chart-band: var(--accent-soft); --chart-target: var(--accent-ink); --chart-run: color-mix(in srgb, var(--ink) 8%, transparent); --chart-grid: var(--line); --chart-label: var(--ink-3); }
+  .chart { position: relative; height: clamp(240px, 48dvh, 420px); --chart-trace: var(--accent-ink); --chart-fill: color-mix(in srgb, var(--accent-ink) 14%, transparent); --chart-fill-end: color-mix(in srgb, var(--accent-ink) 0.1%, transparent); --chart-band: var(--accent-soft); --chart-target: var(--accent-ink); --chart-run: color-mix(in srgb, var(--ink) 8%, transparent); --chart-grid: var(--line); --chart-label: var(--ink-3); }
   .chart canvas { display: block; width: 100%; height: 100%; }
 
   .faults { display: grid; gap: 18px 40px; }
@@ -233,44 +240,49 @@
   .rows__row { display: flex; justify-content: space-between; gap: 16px; min-width: 0; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
   .rows__row dt { color: var(--ink-2); }
   .rows__row dd { font-weight: 500; text-align: right; overflow-wrap: anywhere; }
-  .memory { display: grid; gap: 18px; }
+  .memory { display: grid; gap: 18px; padding-top: 9px; }
   .memory__head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 13px; }
   .memory__name { font-weight: 600; }
   .memory__free { font-weight: 500; }
   .memory__of { color: var(--ink-2); font-weight: 400; }
   .memory__bar { height: 6px; margin-bottom: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
   .memory__fill { display: block; height: 100%; border-radius: 3px; background: var(--accent-ink); transition: background-color 0.6s; }
-  .frame { max-height: 320px; overflow: auto; color: var(--ink-2); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.6; }
+  .frame { max-height: 320px; padding-top: 8px; overflow: auto; color: var(--ink-2); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.6; }
 
   /* Settings */
   .settings-block + .settings-block { padding-top: 28px; border-top: 1px solid var(--line); }
-  .settings__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .settings__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 40px; }
   .settings__wide { grid-column: 1 / -1; }
   @media (max-width: 575.98px) { .settings__grid { grid-template-columns: 1fr; } }
   .setting { display: grid; gap: 6px; }
   .setting__label { color: var(--ink-2); font-size: 13px; }
-  .setting__box { display: flex; align-items: center; height: 40px; border: 1px solid var(--field-edge); border-radius: var(--r-ctl-small); background: var(--field); overflow: hidden; }
-  .setting__box:focus-within { border-color: var(--accent-ink); }
+  /* A phone's own tap flash is a square the box cannot clip, so the buttons tint themselves while pressed */
+  .setting__box { --ring: var(--accent-ink); -webkit-tap-highlight-color: transparent; display: flex; align-items: center; height: 40px; border: 1px solid var(--field-edge); border-radius: var(--r-ctl-small); background: var(--field); overflow: hidden; }
+  .setting__box:has([aria-invalid="true"]) { --ring: var(--s-error-ink); border-color: var(--ring); }
+  /* An outline lies over the box's buttons, whose hover would paint across an inner shadow */
+  .setting__box:focus-within { border-color: var(--ring); outline: 2px solid var(--ring); outline-offset: -2px; }
   .setting__box input { flex: 1; min-width: 0; height: 100%; padding: 0 10px; border: 0; background: none; text-align: center; outline: none; }
+  /* iOS zooms into a field whose text is below 16px */
+  @media (pointer: coarse) { .setting__box input { font-size: 16px; } }
   .setting__box input[type="number"] { appearance: textfield; }
   .setting__box input::-webkit-inner-spin-button, .setting__box input::-webkit-outer-spin-button { appearance: none; margin: 0; }
   .setting__value { display: flex; flex: 1; align-items: baseline; justify-content: center; min-width: 0; }
   .setting__value input { flex: none; width: 2ch; padding: 0; text-align: right; }
   .setting__unit { margin-left: 3px; color: var(--ink-2); font-size: 12px; }
   .setting__step { flex: none; width: 38px; height: 100%; border: 0; background: none; color: var(--ink-2); font-size: 17px; }
-  .setting__step:focus-visible { outline-offset: -2px; }
-  .setting__step:hover { background: var(--surface); }
+  .setting__step:focus-visible { outline: none; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ring); }
+  .setting__step:active { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  @media (hover: hover) { .setting__step:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); } }
   .setting__choices { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; }
   .setting__choice { position: relative; display: grid; place-items: center; height: 100%; border-radius: calc(var(--r-ctl-small) - 3px); color: var(--ink-2); cursor: pointer; }
   .setting__choice input { position: absolute; opacity: 0; pointer-events: none; }
   .setting__choice:has(input:checked) { font-weight: 600; }
   .setting__choice[data-choice="on"]:has(input:checked) { background: var(--accent); color: var(--on-accent); transition: background-color 0.6s; }
   .setting__choice[data-choice="off"]:has(input:checked) { background: var(--neutral); color: var(--neutral-ink); }
-  .setting__choice:has(input:focus-visible) { outline: 2px solid var(--accent-ink); }
   .settings__clock { display: flex; align-items: baseline; gap: 10px; margin-bottom: 16px; }
   .settings__now { font-size: 22px; font-weight: 300; }
   .settings__zone { color: var(--ink-3); }
-  .settings__link { margin-right: auto; padding: 0; border: 0; background: none; color: var(--accent-ink); font-weight: 500; transition: color 0.6s; }
+  .settings__link { margin-right: auto; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--accent-ink); font-weight: 500; transition: color 0.6s; }
   .settings__foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
   .settings__alert { color: var(--s-error-ink); font-size: 13px; }
   .settings__form > .settings__alert { margin-top: 14px; }
@@ -284,10 +296,11 @@
   @keyframes breathe { 50% { opacity: 0.45; } }
   @keyframes note-in { from { opacity: 0; transform: translateX(6px); } }
   .settings__save { height: 40px; padding: 0 24px; border: 0; border-radius: var(--r-ctl); background: var(--accent); color: var(--on-accent); font-weight: 600; transition: background-color 0.6s; }
+  @media (hover: hover) { .settings__save:not(:disabled):hover { background-image: linear-gradient(rgba(0, 0, 0, 0.12) 0 0); } }
   .settings__save:disabled { cursor: default; opacity: 0.4; }
   /* One bar for the stored settings: it opens on the first change and closes once they are saved or discarded */
-  .savebar { display: grid; flex: none; grid-template-rows: 0fr; transition: grid-template-rows 0.4s var(--ease); }
-  .savebar[data-shown] { grid-template-rows: 1fr; }
+  .savebar { display: grid; flex: none; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.4s var(--ease), visibility 0s 0.4s; }
+  .savebar[data-shown] { grid-template-rows: 1fr; visibility: inherit; transition: grid-template-rows 0.4s var(--ease); }
   .savebar__clip { min-height: 0; overflow: hidden; }
   .savebar__row { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--page); }
   @media (min-width: 576px) { .savebar__row { padding-right: 12px; padding-left: 12px; } }
@@ -295,15 +308,17 @@
   .savebar__text { margin-right: auto; color: var(--ink-2); font-size: 13px; }
   .savebar__row .settings__note:not(:empty) + .savebar__text { display: none; }
   .savebar__discard { height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-ctl); background: none; color: var(--ink-2); font-weight: 500; }
-  .savebar__discard:hover { background: var(--surface); color: var(--ink); }
+  @media (hover: hover) { .savebar__discard:hover { background: var(--surface); color: var(--ink); } }
 
   /* Details: a row of tabs, the picked part under it */
-  .tabs { display: flex; gap: 24px; margin-bottom: 18px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; --fade-start: 0px; --fade-end: 0px; mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent); }
+  .tabs { display: flex; gap: 24px; margin-bottom: 18px; overflow-x: auto; scroll-padding-inline: 48px; border-bottom: 1px solid var(--line); scrollbar-width: none; --fade-start: 0px; --fade-end: 0px; mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent); }
   .tabs[data-more-start] { --fade-start: 40px; }
   .tabs[data-more-end] { --fade-end: 40px; }
   .tabs__tab { position: relative; flex: none; height: 40px; padding: 0; border: 0; background: none; color: var(--ink-3); font-weight: 500; white-space: nowrap; transition: color 0.2s; }
-  .tabs__tab:hover { color: var(--ink); }
+  @media (hover: hover) { .tabs__tab:hover { color: var(--ink); } }
   .tabs__tab[aria-selected="true"] { color: var(--ink); }
+  /* The row cuts an outline off, so the focused tab is tinted instead */
+  .tabs__tab:focus-visible { outline: none; border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--accent-ink) 16%, transparent); color: var(--accent-ink); }
   .tabs__tab[aria-selected="true"]::after { content: ""; position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; border-radius: 1px; background: var(--accent-ink); transition: background-color 0.6s; }
   .tabs__panel { animation: tab-in 0.3s var(--ease); }
   @keyframes tab-in { from { opacity: 0; transform: translateY(4px); } }
@@ -314,7 +329,7 @@
   .glance__summary { display: grid; justify-items: center; }
   .reading { color: var(--accent-ink); font-size: clamp(70px, 17vw, 128px); font-weight: 200; line-height: 1; letter-spacing: -0.05em; transition: color 0.6s; }
   /* The decimals and the percent sign at the number's own size, set back by fading rather than shrinking */
-  .reading small { color: inherit; font-size: 1em; letter-spacing: -0.05em; opacity: 0.5; }
+  .reading small { color: inherit; font-size: 1em; letter-spacing: -0.05em; opacity: var(--decimals); }
   .reading small:last-child { margin-left: 0.04em; }
   /* The state as a soft pill in its own colour, a fixed width, so a change of state leaves it the same size */
   .glance__state { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 10em; height: 28px; margin-top: 14px; padding: 0 12px 0 10px; border-radius: var(--r-ctl); background: var(--accent-soft); color: var(--accent-ink); font-size: 13px; font-weight: 600; transition: background-color 0.6s, color 0.6s; }
@@ -332,9 +347,10 @@
   .pump__request[aria-disabled="true"] { cursor: default; opacity: 0.5; }
   /* A fixed width, so a change of label leaves the row still */
   .pump__request { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 10px; width: 148px; height: 46px; padding: 0; border: 0; border-radius: var(--r-ctl); background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 600; transition: background-color 0.6s; }
+  @media (hover: hover) { .pump__request:not([aria-disabled="true"]):hover { background-image: linear-gradient(rgba(0, 0, 0, 0.12) 0 0); } }
   .pump__request[data-request="stop"] { background: var(--neutral); color: var(--neutral-ink); }
   .toggle { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px; border: 0; border-radius: var(--r-ctl); background: none; font-weight: 500; }
-  .toggle:hover { background: var(--surface-2); }
+  @media (hover: hover) { .toggle:hover { background: var(--surface-2); } }
   /* The quiet window's hours as a second, quieter line under its name */
   .toggle__text { display: grid; line-height: 1.25; text-align: left; }
   /* The name keeps the width of its own label while a note takes its place, so the switch and the bar round it stay still */
@@ -404,7 +420,7 @@
       <h2 class="visually-hidden" id="soilTitle">Soil moisture</h2>
       <div class="glance__summary">
         <p class="reading"><span id="readingWhole">--</span><small id="readingDecimals">.--</small><small>%</small></p>
-        <p class="glance__state" data-sum="state"></p>
+        <p class="glance__state" data-sum="state">No reading yet</p>
         <p class="glance__target" data-sum="target"></p>
       </div>
       <div class="pump" id="pump" data-phase="none" role="group" aria-labelledby="pumpTitle">
@@ -417,7 +433,7 @@
   <nav class="dock" aria-label="More">
     <div class="dock__row">
       <button class="dock__item" type="button" data-opens="history" aria-expanded="false"><span class="dock__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 4v16.5H20"/><path d="m7.5 14 3.5-4 3 2.5 5-6"/></svg></span><span class="dock__label">History</span></button>
-      <button class="dock__item" type="button" data-opens="faults" aria-expanded="false"><span class="dock__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.6 20h18.8zM12 10v4M12 17h.01"/></svg></span><span class="dock__label">Faults</span><span class="count" data-sum="faultCount"></span></button>
+      <button class="dock__item" type="button" data-opens="faults" aria-expanded="false"><span class="dock__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.6 20h18.8zM12 10v4M12 17h.01"/></svg></span><span class="dock__label">Faults</span><span class="count" data-sum="faultCount" hidden></span></button>
       <button class="dock__item" type="button" data-opens="details" aria-expanded="false"><span class="dock__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></span><span class="dock__label">Details</span></button>
     </div>
   </nav>
@@ -463,6 +479,7 @@
                 <label class="setting__label" for="setTolerance">Tolerance band</label>
                 <span class="setting__box"><button class="setting__step" type="button" data-step="-0.5" aria-label="Lower tolerance band">&minus;</button><span class="setting__value"><input id="setTolerance" type="number" min="0" max="100" step="0.1" inputmode="decimal"><span class="setting__unit">%</span></span><button class="setting__step" type="button" data-step="0.5" aria-label="Raise tolerance band">+</button></span>
               </div>
+              <p class="settings__alert settings__wide" id="toleranceAlert" role="alert" hidden>The moisture target &plusmn; tolerance band must stay within 0%&ndash;100%</p>
               <div class="setting settings__wide">
                 <span class="setting__label" id="automaticLabel">Automatic irrigation</span>
                 <span class="setting__box setting__choices" role="radiogroup" aria-labelledby="automaticLabel"><label class="setting__choice" data-choice="off"><input id="setAutomaticOff" type="radio" name="automatic">Disabled</label><label class="setting__choice" data-choice="on"><input id="setAutomaticOn" type="radio" name="automatic">Enabled</label></span>
@@ -476,7 +493,6 @@
                 <span class="setting__box"><button class="setting__step" type="button" data-step="-10" aria-label="Lower wait between runs">&minus;</button><span class="setting__value"><input id="setWaitTime" type="number" min="0" max="86400" step="1" inputmode="numeric"><span class="setting__unit">s</span></span><button class="setting__step" type="button" data-step="10" aria-label="Raise wait between runs">+</button></span>
               </div>
             </div>
-            <p class="settings__alert" id="toleranceAlert" role="alert" hidden>The moisture target &plusmn; tolerance band must stay within 0%&ndash;100%</p>
           </form>
         </section>
         <section class="block settings-block" aria-labelledby="quietTitle"><h3 class="block__title" id="quietTitle">Quiet window</h3>
@@ -1049,7 +1065,7 @@
     stretches.forEach((stretch) => {
       const fade = ctx.createLinearGradient(0, plotTop, 0, plotBottom);
       fade.addColorStop(0, color("--chart-fill"));
-      fade.addColorStop(1, "rgba(0, 0, 0, 0)");
+      fade.addColorStop(1, color("--chart-fill-end"));
       ctx.fillStyle = fade;
       ctx.beginPath();
       ctx.moveTo(stretch[0].x, plotBottom);
@@ -1283,6 +1299,7 @@
   // ---- settings ----
 
   const settingsPage = $("settings");
+  const mark = (id, wrong) => $(id).setAttribute("aria-invalid", String(wrong));
   const SECTIONS = {
     irrigation: {
       blocked() {
@@ -1290,6 +1307,10 @@
         const band = numberOf("setTolerance");
         const out = target !== null && band !== null && (target - band < 0 || target + band > 100);
         $("toleranceAlert").hidden = !out;
+        mark("setTarget", out || target === null);
+        mark("setTolerance", out || band === null);
+        mark("setRunLength", numberOf("setRunLength") === null);
+        mark("setWaitTime", numberOf("setWaitTime") === null);
         return out || target === null || band === null || numberOf("setRunLength") === null || numberOf("setWaitTime") === null;
       },
       command() {
@@ -1319,6 +1340,8 @@
         const start = $("setQuietStart").value;
         const empty = start !== "" && start === $("setQuietEnd").value;
         $("quietAlert").hidden = !empty;
+        mark("setQuietStart", empty || clockSeconds(start) === null);
+        mark("setQuietEnd", empty || clockSeconds($("setQuietEnd").value) === null);
         return empty || clockSeconds(start) === null || clockSeconds($("setQuietEnd").value) === null;
       },
       command() {
@@ -1340,6 +1363,8 @@
         const max = numberOf("setAdcMax");
         const crossed = min !== null && max !== null && min >= max;
         $("calibrationAlert").hidden = !crossed;
+        mark("setAdcMin", crossed || min === null);
+        mark("setAdcMax", crossed || max === null);
         return crossed || min === null || max === null;
       },
       command() {
@@ -1617,6 +1642,16 @@
     input.value = next.toFixed(decimals);
     input.dispatchEvent(new Event("input", { bubbles: true }));
   }));
+  // iOS shows a pressed button's :active style only where something listens for touches
+  settingsPage.addEventListener("touchstart", () => {}, { passive: true });
+  // Safari leaves a clicked button or radio without focus, and the field without its ring
+  settingsPage.addEventListener("click", (event) => {
+    const box = event.target.closest(".setting__box");
+    const control = event.target.closest("button, input");
+    if (box && control && !box.contains(document.activeElement)) {
+      control.focus({ preventScroll: true, focusVisible: false });
+    }
+  });
   $("timeFromBrowser").addEventListener("click", () => {
     const now = new Date();
     $("timeDate").value = now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate());
